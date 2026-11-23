@@ -9,12 +9,16 @@
           <.icon name="hero-envelope-open" class="size-5" />
         </div>
         <div>
-          <h1 class="text-xl font-semibold tracking-tight text-[#1d4936]">确认你的邮箱</h1>
-          <p class="mt-1 text-sm leading-5 text-[#68766b]">最后一步，确认后即可登录。</p>
+          <h1 class="text-xl font-semibold tracking-tight text-[#1d4936]">Confirm your email</h1>
+          <p class="mt-1 text-sm leading-5 text-[#68766b]">
+            One last step before you can sign in.
+          </p>
         </div>
       </div>
       <div class="mt-7 rounded-xl border border-[#e8eee5] bg-[#fbfcfa] px-4 py-3 text-left">
-        <p class="text-xs font-medium uppercase tracking-[0.12em] text-[#8a998e]">确认邮件发送至</p>
+        <p class="text-xs font-medium uppercase tracking-[0.12em] text-[#8a998e]">
+          Confirmation email sent to
+        </p>
         <p
           id="pending-confirmation-email"
           class="mt-1 break-all text-base font-semibold text-[#1d4936]"
@@ -22,7 +26,9 @@
           {to_string(@user.email)}
         </p>
       </div>
-      <p class="mt-4 text-left text-sm leading-6 text-[#68766b]">请查收邮件并点击确认链接。如果没有收到，可以重新发送。</p>
+      <p class="mt-4 text-left text-sm leading-6 text-[#68766b]">
+        Check your inbox and follow the confirmation link. If you did not receive it, you can send it again.
+      </p>
 
       <.form
         for={%{}}
@@ -35,7 +41,7 @@
           type="submit"
           class="mt-7 inline-flex w-full cursor-pointer items-center justify-center rounded-full bg-[#1d4936] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#2f6048]"
         >
-          重新发送确认邮件
+          Resend confirmation email
         </button>
       </.form>
 
@@ -43,7 +49,7 @@
         href={~p"/sign-in"}
         id="back-to-sign-in"
         class="mt-5 inline-block text-sm font-medium text-[#578064] hover:text-[#173b2a]"
-      >返回登录</.link>
+      >Back to sign in</.link>
     </div>
   </div>
 </Layouts.app>

@@ -16,7 +16,7 @@ After running the database migrations and registering a user, bootstrap the firs
 administrator from a trusted IEx session:
 
 ```elixir
-Authx.Accounts.Admins.bootstrap("admin@authx.s")
+Authx.Admins.bootstrap("admin@authx.s")
 ```
 
 Bootstrap returns `{:ok, user}` on success and is unavailable once an

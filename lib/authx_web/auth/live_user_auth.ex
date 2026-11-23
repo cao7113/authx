@@ -1,4 +1,4 @@
-defmodule AuthxWeb.LiveUserAuth do
+defmodule AuthxWeb.Auth.LiveUserAuth do
   @moduledoc """
   Helpers for authenticating users in LiveViews.
   """
@@ -8,7 +8,7 @@ defmodule AuthxWeb.LiveUserAuth do
 
   # This is used for nested liveviews to fetch the current user.
   # To use, place the following at the top of that liveview:
-  # on_mount {AuthxWeb.LiveUserAuth, :current_user}
+  # on_mount {AuthxWeb.Auth.LiveUserAuth, :current_user}
   def on_mount(:current_user, _params, session, socket) do
     {:cont, AshAuthentication.Phoenix.LiveSession.assign_new_resources(socket, session)}
   end

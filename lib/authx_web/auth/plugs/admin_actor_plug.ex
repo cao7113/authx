@@ -1,4 +1,4 @@
-defmodule AuthxWeb.Plugs.AdminActor do
+defmodule AuthxWeb.Auth.AdminActorPlug do
   # https://ash-admin.hexdocs.pm/getting-started-with-ash-admin.html#security
   # built-in plug https://github.com/ash-project/ash_admin/blob/v1.3.2/lib/ash_admin/actor_plug/plug.ex
   # config :ash_admin, :actor_plug, xxxPlug
@@ -13,11 +13,10 @@ defmodule AuthxWeb.Plugs.AdminActor do
 
     [
       actor: user,
-      actor_domain: Authx.Accounts,
-      actor_resources: [{Authx.Accounts, Authx.Accounts.User}],
+      actor_domain: Authx.Accounts.Domain,
+      actor_resources: [{Authx.Accounts.Domain, Authx.Accounts.User}],
       actor_paused: false,
       # todo
-      # authorizing: true,
       authorizing: false,
       actor_tenant: session["tenant"],
       tenant: session["tenant"]

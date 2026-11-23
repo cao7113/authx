@@ -8,7 +8,7 @@
 import Config
 
 config :ash_oban, pro?: false
-config :ash_admin, :actor_plug, AuthxWeb.Plugs.AdminActor
+config :ash_admin, :actor_plug, AuthxWeb.Auth.AdminActorPlug
 
 config :authx, Oban,
   engine: Oban.Engines.Basic,
@@ -75,7 +75,13 @@ config :spark,
 config :authx,
   ecto_repos: [Authx.Repo],
   generators: [timestamp_type: :utc_datetime],
-  ash_domains: [Authx.Accounts, Authx.Developers, Authx.Oauth.Domain, Authx.Audit],
+  ash_domains: [
+    Authx.Accounts.Domain,
+    Authx.Oauth.Domain,
+    Authx.Developers.Domain,
+    Authx.Admins.Domain,
+    Authx.Audit
+  ],
   ash_authentication: [return_error_on_invalid_magic_link_token?: true]
 
 # Configure the endpoint

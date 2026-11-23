@@ -11,7 +11,7 @@ defmodule AuthxWeb.Settings.AppsLiveTest do
   alias Authx.Oauth.Resources.Consent
 
   setup do
-    developer = create_developer("live-consents-owner@example.com")
+    developer = create_developer_user("live-consents-owner@example.com")
 
     client =
       register_client(developer, %{

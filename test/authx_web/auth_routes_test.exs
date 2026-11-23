@@ -14,7 +14,7 @@ defmodule AuthxWeb.AuthRoutesTest do
     test "#{name} page retains its form and uses the site banner", %{conn: conn} do
       {:ok, view, _html} = live(conn, unquote(path))
 
-      assert has_element?(view, ".auth-card .auth-banner", "一处身份，多处连接。")
+      assert has_element?(view, ".auth-card .auth-banner", "One identity, many connections.")
       refute has_element?(view, ".auth-banner img")
       refute has_element?(view, ".auth-card h2[class*='dark:text-white']")
       assert has_element?(view, "form[action='#{unquote(action)}']")
@@ -27,7 +27,7 @@ defmodule AuthxWeb.AuthRoutesTest do
     assert ["/auth/user/password/sign_in"] = LazyHTML.attribute(html["#sign-in-form"], "action")
     assert ["post"] = LazyHTML.attribute(html["#sign-in-form"], "method")
     assert ["sign-in-submit"] = LazyHTML.attribute(html["#sign-in-submit"], "id")
-    assert html[".auth-card .auth-banner"] |> LazyHTML.text() =~ "欢迎回来"
+    assert html[".auth-card .auth-banner"] |> LazyHTML.text() =~ "Welcome back"
     assert ["/reset"] = LazyHTML.attribute(html["#password-reset-link"], "href")
 
     assert ["/auth/user/magic_link/request"] =
@@ -41,6 +41,10 @@ defmodule AuthxWeb.AuthRoutesTest do
              LazyHTML.attribute(html["#register-form"], "action")
 
     assert ["register-submit"] = LazyHTML.attribute(html["#register-submit"], "id")
+    assert ["/reset"] = LazyHTML.attribute(html["#register-password-reset-link"], "href")
+
+    assert ["/auth/user/magic_link/request"] =
+             LazyHTML.attribute(html["#register-magic-link-request-form"], "action")
   end
 
   test "unconfirmed registration redirects to the confirmation page", %{conn: conn} do
@@ -56,6 +60,18 @@ defmodule AuthxWeb.AuthRoutesTest do
       })
 
     assert redirected_to(conn) == "/auth/please-confirm"
+  end
+
+  test "requesting a Magic Link does not sign the user in", %{conn: conn} do
+    conn =
+      post(conn, "/auth/user/magic_link/request", %{
+        "user" => %{"email" => "magic-link-request@example.com"}
+      })
+
+    assert redirected_to(conn) == "/sign-in"
+
+    assert Phoenix.Flash.get(conn.assigns.flash, :info) ==
+             "Magic Link has been sent to your email: magic-link-request@example.com."
   end
 
   test "please confirm page offers confirmation resend", %{conn: conn} do

@@ -8,6 +8,19 @@ defmodule AuthxWeb.AuthController do
   alias Authx.Accounts.User
 
   def success(conn, activity, user, _token) do
+    if activity == {:magic_link, :request} do
+      email = get_in(conn.params, ["user", "email"]) || "your email address"
+
+      conn
+      |> delete_session(:return_to)
+      |> put_flash(:info, "Magic Link has been sent to your email: #{email}.")
+      |> redirect(to: ~p"/sign-in")
+    else
+      success_authenticated(conn, activity, user)
+    end
+  end
+
+  defp success_authenticated(conn, activity, user) do
     return_to = get_session(conn, :return_to) || ~p"/"
 
     message =
@@ -34,7 +47,10 @@ defmodule AuthxWeb.AuthController do
   end
 
   def register(conn, _params) do
-    render(conn, :register, form: Phoenix.Component.to_form(%{}, as: :user))
+    render(conn, :register,
+      form: Phoenix.Component.to_form(%{}, as: :user),
+      magic_form: Phoenix.Component.to_form(%{}, as: :user)
+    )
   end
 
   def please_confirm(conn, _params) do
@@ -45,7 +61,7 @@ defmodule AuthxWeb.AuthController do
       _ ->
         conn
         |> delete_session(:pending_confirmation)
-        |> put_flash(:info, "请先登录或注册后再确认邮箱")
+        |> put_flash(:info, "Please sign in or register before confirming your email.")
         |> redirect(to: ~p"/sign-in")
     end
   end
@@ -54,12 +70,18 @@ defmodule AuthxWeb.AuthController do
     with {:ok, %User{confirmed_at: nil} = user} <- pending_user(conn),
          :ok <- send_confirmation(user) do
       conn
-      |> put_flash(:info, "如果账户仍未确认，新的确认邮件已经发送")
+      |> put_flash(
+        :info,
+        "If the account is still unconfirmed, a new confirmation email has been sent."
+      )
       |> redirect(to: ~p"/auth/please-confirm")
     else
       _ ->
         conn
-        |> put_flash(:info, "如果账户仍未确认，新的确认邮件已经发送")
+        |> put_flash(
+          :info,
+          "If the account is still unconfirmed, a new confirmation email has been sent."
+        )
         |> redirect(to: ~p"/auth/please-confirm")
     end
   end
@@ -110,7 +132,7 @@ defmodule AuthxWeb.AuthController do
   defp pending_confirmation(conn) do
     case conn.params do
       %{"user" => %{"email" => email}} when is_binary(email) ->
-        case Accounts.fetch_user_by_email(email) do
+        case Accounts.fetch_user_by_ref(email) do
           {:ok, %User{id: id} = user} ->
             %{user_id: id, email: to_string(user.email), created_at: System.system_time(:second)}
 
@@ -133,7 +155,7 @@ defmodule AuthxWeb.AuthController do
 
   defp fetch_user(user_id) do
     case Ecto.UUID.cast(user_id) do
-      {:ok, id} -> Ash.get(User, id, domain: Accounts, authorize?: false)
+      {:ok, id} -> Ash.get(User, id, domain: Authx.Accounts.Domain, authorize?: false)
       :error -> {:error, :invalid_user_id}
     end
   end
@@ -147,7 +169,7 @@ defmodule AuthxWeb.AuthController do
              strategy,
              changeset,
              user,
-             domain: Accounts
+             domain: Authx.Accounts.Domain
            ),
          :ok <-
            Authx.Accounts.User.Senders.SendNewUserConfirmationEmail.send(
@@ -161,15 +183,6 @@ defmodule AuthxWeb.AuthController do
 
   def sign_out(conn, _params) do
     return_to = get_session(conn, :return_to) || ~p"/"
-
-    if user = conn.assigns[:current_user] do
-      :ok =
-        Phoenix.PubSub.broadcast(
-          Authx.PubSub,
-          Authx.Accounts.Admins.access_topic(user.id),
-          :admin_access_revoked
-        )
-    end
 
     conn
     |> clear_session(:authx)

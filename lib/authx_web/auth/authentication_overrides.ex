@@ -1,4 +1,4 @@
-defmodule AuthxWeb.AuthOverrides do
+defmodule AuthxWeb.Auth.AuthenticationOverrides do
   use AshAuthentication.Phoenix.Overrides
 
   alias AshAuthentication.Phoenix.{
@@ -86,7 +86,7 @@ defmodule AuthxWeb.AuthOverrides do
     set :dark_image_url, nil
     set :href_url, nil
     set :root_class, "auth-banner mb-8 text-center"
-    set :text, "一处身份，多处连接。"
+    set :text, "One identity, many connections."
     set :text_class, "text-2xl font-semibold tracking-tight text-[#1d4936]"
   end
 

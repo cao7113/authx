@@ -54,7 +54,7 @@ defmodule AuthxWeb.Layouts do
       assign(
         assigns,
         :admin?,
-        assigns.current_user && Authx.Accounts.Admins.admin?(assigns.current_user.id)
+        admin?(assigns.current_user)
       )
 
     ~H"""
@@ -105,64 +105,6 @@ defmodule AuthxWeb.Layouts do
               </div>
             </div>
           </div>
-          <%= if @current_user do %>
-            <div id="user-menu" class="nav-tools group relative">
-              <button
-                id="user-menu-toggle"
-                type="button"
-                aria-expanded="false"
-                aria-controls="user-menu-options"
-                class="flex max-w-[min(70vw,20rem)] cursor-pointer items-center gap-2 rounded-full border border-[#d6dfd5] px-3 py-2 text-sm font-semibold text-[#415348] transition-colors hover:border-[#1d4936] hover:bg-[#eff5ed] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3a7053]"
-              >
-                <.icon name="hero-user-circle" class="size-5 shrink-0 text-[#659776]" />
-                <span id="nav-user-email" class="truncate">{to_string(@current_user.email)}</span>
-                <span
-                  :if={@current_user.role != :user}
-                  id="nav-user-role"
-                  class="shrink-0 text-[#659776]"
-                >
-                  ({@current_user.role})
-                </span>
-                <.icon name="hero-chevron-down" class="size-4 shrink-0" />
-              </button>
-              <div
-                id="user-menu-options"
-                class="nav-tools-menu absolute top-full right-0 z-50 hidden w-48 pt-2"
-              >
-                <div class="rounded-xl border border-[#dfe8db] bg-white p-1.5 shadow-lg shadow-[#1d4936]/10">
-                  <.link
-                    href={~p"/settings/apps"}
-                    id="nav-authorized-apps"
-                    class="block rounded-lg px-3 py-2 text-sm text-[#415348] transition-colors hover:bg-[#eff5ed]"
-                  >
-                    已授权应用
-                  </.link>
-                  <.link
-                    href={~p"/sign-out"}
-                    id="nav-sign-out"
-                    class="block rounded-lg px-3 py-2 text-sm text-[#415348] transition-colors hover:bg-[#eff5ed]"
-                  >
-                    退出登录
-                  </.link>
-                </div>
-              </div>
-            </div>
-          <% else %>
-            <.link
-              href={~p"/sign-in"}
-              id="nav-sign-in"
-              class="rounded-full px-3 py-2 text-sm font-semibold text-[#415348] transition-colors hover:text-[#173b2a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3a7053]"
-            >
-              登录
-            </.link>
-            <.link
-              href={~p"/register"}
-              id="nav-register"
-              class="rounded-full bg-[#1d4936] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#2f6048] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3a7053]"
-            >
-              创建账号
-            </.link>
-          <% end %>
           <div :if={@admin?} id="admin-tools" class="nav-tools group relative">
             <button
               id="admin-tools-toggle"
@@ -208,6 +150,64 @@ defmodule AuthxWeb.Layouts do
               </div>
             </div>
           </div>
+          <%= if @current_user do %>
+            <div id="user-menu" class="nav-tools group relative">
+              <button
+                id="user-menu-toggle"
+                type="button"
+                aria-expanded="false"
+                aria-controls="user-menu-options"
+                class="flex max-w-[min(70vw,20rem)] cursor-pointer items-center gap-2 rounded-full border border-[#d6dfd5] px-3 py-2 text-sm font-semibold text-[#415348] transition-colors hover:border-[#1d4936] hover:bg-[#eff5ed] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3a7053]"
+              >
+                <.icon name="hero-user-circle" class="size-5 shrink-0 text-[#659776]" />
+                <span id="nav-user-email" class="truncate">{to_string(@current_user.email)}</span>
+                <span
+                  :if={@admin?}
+                  id="nav-user-role"
+                  class="shrink-0 text-[#659776]"
+                >
+                  (admin)
+                </span>
+                <.icon name="hero-chevron-down" class="size-4 shrink-0" />
+              </button>
+              <div
+                id="user-menu-options"
+                class="nav-tools-menu absolute top-full right-0 z-50 hidden w-48 pt-2"
+              >
+                <div class="rounded-xl border border-[#dfe8db] bg-white p-1.5 shadow-lg shadow-[#1d4936]/10">
+                  <.link
+                    href={~p"/settings/apps"}
+                    id="nav-authorized-apps"
+                    class="block rounded-lg px-3 py-2 text-sm text-[#415348] transition-colors hover:bg-[#eff5ed]"
+                  >
+                    已授权应用
+                  </.link>
+                  <.link
+                    href={~p"/sign-out"}
+                    id="nav-sign-out"
+                    class="block rounded-lg px-3 py-2 text-sm text-[#415348] transition-colors hover:bg-[#eff5ed]"
+                  >
+                    退出登录
+                  </.link>
+                </div>
+              </div>
+            </div>
+          <% else %>
+            <.link
+              href={~p"/sign-in"}
+              id="nav-sign-in"
+              class="rounded-full px-3 py-2 text-sm font-semibold text-[#415348] transition-colors hover:text-[#173b2a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3a7053]"
+            >
+              登录
+            </.link>
+            <.link
+              href={~p"/register"}
+              id="nav-register"
+              class="rounded-full bg-[#1d4936] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#2f6048] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3a7053]"
+            >
+              创建账号
+            </.link>
+          <% end %>
         </div>
       </nav>
     </header>

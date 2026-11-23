@@ -1,13 +1,10 @@
 defmodule Mix.Tasks.Dev.Seed do
   use Mix.Task
 
-  require Ash.Query
-
-  alias Authx.Accounts.{Admins, User}
-  alias Authx.Oauth.Clients
+  alias Authx.Accounts
   alias Authx.Ops
 
-  @shortdoc "Seeds development users and local OIDC clients"
+  @shortdoc "Seeds users and local OIDC clients"
 
   @moduledoc """
   Creates or updates the local development user and administrator, grants the
@@ -35,84 +32,54 @@ defmodule Mix.Tasks.Dev.Seed do
   passwords to the development fixture.
   """
 
+  @requirements ["app.start"]
+
   @impl Mix.Task
   def run(_args) do
     unless Mix.env() == :dev do
       Mix.raise("mix dev.seed can only be run in the dev environment")
     end
 
-    Mix.Task.run("app.start")
-
     %{email: admin_email, user_email: user_email, password: password} =
       Application.fetch_env!(:authx, :dev_login_defaults)
 
-    {:ok, hashed_password} = AshAuthentication.BcryptProvider.hash(password)
+    admin_user =
+      case Ops.ensure_new_admin_user(admin_email, password) do
+        {:ok, user} -> user
+        {:error, reason} -> Mix.raise("Could not register administrator: #{inspect(reason)}")
+      end
 
-    seed_user!(user_email, hashed_password)
-    admin = seed_user!(admin_email, hashed_password)
-    ensure_admin!(admin.id, admin_email)
-    developer = ensure_developer!(admin_email)
-    clients = Enum.map(client_configs(), &ensure_client!(developer, &1))
+    register_and_confirm_user(user_email, password, admin_user)
+
+    _developer = ensure_developer!(admin_user)
+    clients = Enum.map(client_configs(), &ensure_client!(admin_user, &1))
+
+    Mix.shell().info("#{admin_email}(admin + developer) is ready.\n")
 
     Mix.shell().info(
-      "Development users #{user_email} and #{admin_email} are ready " <>
-        "(admin is also a developer).\n" <>
-        Enum.map_join(clients, "\n", fn client ->
-          "AUTHX_CLIENT_ID=#{client.id} (#{client.client_name})"
-        end)
+      Enum.map_join(clients, "\n", fn client ->
+        "AUTHX_CLIENT_ID=#{client.id} (#{client.client_name})"
+      end)
     )
   end
 
-  defp seed_user!(email, hashed_password) do
-    Ash.Seed.upsert!(
-      User,
-      %{email: email, hashed_password: hashed_password, confirmed_at: DateTime.utc_now()},
-      identity: :unique_email
-    )
-  end
-
-  defp ensure_admin!(id, email) do
-    unless Admins.admin?(id) do
-      result =
-        User
-        |> Ash.Query.filter(role == :admin)
-        |> Ash.Query.limit(1)
-        |> Ash.read_one(domain: Authx.Accounts, authorize?: false)
-
-      case result do
-        {:ok, nil} ->
-          check_role_result!(Admins.bootstrap(email))
-
-        {:ok, actor} ->
-          check_role_result!(Admins.set_role(actor.id, id, :admin))
-
-        {:error, error} ->
-          Mix.raise("Could not find an existing administrator: #{inspect(error)}")
-      end
-    end
-  end
-
-  defp check_role_result!({:ok, _user}), do: :ok
-
-  defp check_role_result!({:error, error}) do
-    Mix.raise("Could not grant the development administrator role: #{inspect(error)}")
-  end
-
-  defp ensure_developer!(email) do
-    case Ops.grant_developer(email, email) do
+  defp ensure_developer!(admin_user) do
+    case Ops.bootstrap_developer(admin_user, admin_user) do
       {:ok, developer} -> developer
-      {:error, reason} -> Mix.raise("Could not grant the developer role: #{inspect(reason)}")
+      {:error, reason} -> Mix.raise("Could not grant developer access: #{inspect(reason)}")
     end
   end
 
-  defp ensure_client!(developer, config) do
+  defp ensure_client!(developer_user, config) do
     redirect_uris =
       case System.get_env(callback_env(config)) do
         nil -> Map.get(config, :redirect_uris) || config.redirect_uri
         redirect_uri -> redirect_uri
       end
 
-    case Clients.ensure(developer, config.client_name, redirect_uris, id: config.client_id) do
+    case Ops.ensure_client(developer_user, config.client_name, redirect_uris,
+           force_client_id: config.client_id
+         ) do
       {:ok, client} ->
         client
 
@@ -135,4 +102,20 @@ defmodule Mix.Tasks.Dev.Seed do
   end
 
   defp callback_env(config), do: Map.get(config, :callback_env, "AUTHX_DEMO_CALLBACK")
+
+  def register_and_confirm_user(user_email, password, admin_user) do
+    case Accounts.register_user(user_email, password) do
+      {:ok, user} ->
+        case Ops.manual_confirm(user, admin_user) do
+          {:ok, user} ->
+            Mix.shell().info("Development user #{user.email} registered and confirmed")
+
+          {:error, reason} ->
+            Mix.raise("Could not confirm development user: #{inspect(reason)}")
+        end
+
+      {:error, reason} ->
+        Mix.raise("Could not register development user: #{inspect(reason)}")
+    end
+  end
 end

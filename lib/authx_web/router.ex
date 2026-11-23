@@ -24,7 +24,7 @@ defmodule AuthxWeb.Router do
   end
 
   pipeline :admin do
-    plug AuthxWeb.Plugs.RequireAdmin
+    plug AuthxWeb.Auth.RequireAdminPlug
   end
 
   pipeline :oauth_browser do
@@ -82,19 +82,19 @@ defmodule AuthxWeb.Router do
     pipe_through :browser
 
     ash_authentication_live_session :authenticated_routes,
-      on_mount: [{AuthxWeb.LiveUserAuth, :live_user_required}] do
+      on_mount: [{AuthxWeb.Auth.LiveUserAuth, :live_user_required}] do
       live "/settings/apps", Settings.AppsLive, :index
 
       # in each liveview, add one of the following at the top of the module:
       #
       # If an authenticated user must be present:
-      # on_mount {AuthxWeb.LiveUserAuth, :live_user_required}
+      # on_mount {AuthxWeb.Auth.LiveUserAuth, :live_user_required}
       #
       # If an authenticated user *may* be present:
-      # on_mount {AuthxWeb.LiveUserAuth, :live_user_optional}
+      # on_mount {AuthxWeb.Auth.LiveUserAuth, :live_user_optional}
       #
       # If an authenticated user must *not* be present:
-      # on_mount {AuthxWeb.LiveUserAuth, :live_no_user}
+      # on_mount {AuthxWeb.Auth.LiveUserAuth, :live_no_user}
     end
   end
 
@@ -109,28 +109,43 @@ defmodule AuthxWeb.Router do
     auth_routes AuthController, Authx.Accounts.User, path: "/auth"
 
     sign_out_route AuthController, "/sign-out",
-      overrides: [AuthxWeb.AuthOverrides, AshAuthentication.Phoenix.Overrides.Default]
+      overrides: [
+        AuthxWeb.Auth.AuthenticationOverrides,
+        AshAuthentication.Phoenix.Overrides.Default
+      ]
 
     # Remove these if you'd like to use your own authentication views
     sign_in_route register_path: "/register",
                   reset_path: "/reset",
                   auth_routes_prefix: "/auth",
-                  on_mount: [{AuthxWeb.LiveUserAuth, :live_no_user}],
-                  overrides: [AuthxWeb.AuthOverrides, AshAuthentication.Phoenix.Overrides.Default]
+                  on_mount: [{AuthxWeb.Auth.LiveUserAuth, :live_no_user}],
+                  overrides: [
+                    AuthxWeb.Auth.AuthenticationOverrides,
+                    AshAuthentication.Phoenix.Overrides.Default
+                  ]
 
     # Remove this if you do not want to use the reset password feature
     reset_route auth_routes_prefix: "/auth",
-                overrides: [AuthxWeb.AuthOverrides, AshAuthentication.Phoenix.Overrides.Default]
+                overrides: [
+                  AuthxWeb.Auth.AuthenticationOverrides,
+                  AshAuthentication.Phoenix.Overrides.Default
+                ]
 
     # Remove this if you do not use the confirmation strategy
     confirm_route Authx.Accounts.User, :confirm_new_user,
       auth_routes_prefix: "/auth",
-      overrides: [AuthxWeb.AuthOverrides, AshAuthentication.Phoenix.Overrides.Default]
+      overrides: [
+        AuthxWeb.Auth.AuthenticationOverrides,
+        AshAuthentication.Phoenix.Overrides.Default
+      ]
 
     # Remove this if you do not use the magic link strategy.
     magic_sign_in_route(Authx.Accounts.User, :magic_link,
       auth_routes_prefix: "/auth",
-      overrides: [AuthxWeb.AuthOverrides, AshAuthentication.Phoenix.Overrides.Default]
+      overrides: [
+        AuthxWeb.Auth.AuthenticationOverrides,
+        AshAuthentication.Phoenix.Overrides.Default
+      ]
     )
   end
 
@@ -159,17 +174,17 @@ defmodule AuthxWeb.Router do
 
     live_dashboard "/admin/dashboard",
       metrics: AuthxWeb.Telemetry,
-      on_mount: [AshAuthentication.Phoenix.LiveSession, {AuthxWeb.AdminAuth, :user}]
+      on_mount: [AshAuthentication.Phoenix.LiveSession, {AuthxWeb.Auth.LiveAdminAuth, :user}]
 
     oban_dashboard("/oban",
-      resolver: AuthxWeb.ObanResolver,
-      on_mount: [{AuthxWeb.AdminAuth, :oban}]
+      resolver: AuthxWeb.Auth.ObanResolver,
+      on_mount: [{AuthxWeb.Auth.LiveAdminAuth, :oban}]
     )
 
     ash_admin "/admin",
       on_mount: [
         AshAuthentication.Phoenix.LiveSession,
-        {AuthxWeb.AdminAuth, :ash_admin}
+        {AuthxWeb.Auth.LiveAdminAuth, :ash_admin}
       ],
       session: [{AshAuthentication.Phoenix.LiveSession, :generate_session, [nil, []]}]
   end

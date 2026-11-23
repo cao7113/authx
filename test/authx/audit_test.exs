@@ -28,7 +28,7 @@ defmodule Authx.AuditTest do
   test "plain users and developers cannot read audit events" do
     record_event()
     user = create_user("audit-user@example.com", :user)
-    developer = create_developer("audit-developer@example.com")
+    developer = create_developer_user("audit-developer@example.com")
 
     assert {:ok, []} = Ash.read(Event, actor: user)
     assert {:ok, []} = Ash.read(Event, actor: developer)

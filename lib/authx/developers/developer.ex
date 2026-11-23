@@ -1,7 +1,7 @@
 defmodule Authx.Developers.Developer do
   use Ash.Resource,
     otp_app: :authx,
-    domain: Authx.Developers,
+    domain: Authx.Developers.Domain,
     data_layer: AshPostgres.DataLayer,
     authorizers: [Ash.Policy.Authorizer],
     extensions: [AshAdmin.Resource]
@@ -21,40 +21,24 @@ defmodule Authx.Developers.Developer do
     defaults [:read]
 
     create :grant do
-      description "Grant developer status to an existing Authx user by email (default) or user_id. Admin only."
-      accept []
-      argument :email, :ci_string, allow_nil?: true
-      argument :user_id, :uuid, allow_nil?: true
-
-      change Authx.Developers.Changes.ResolveUserForGrant
-    end
-
-    read :get_by_user_id do
-      description "Look up a developer record by user ID."
-      argument :user_id, :uuid, allow_nil?: false
-      get? true
-      filter expr(user_id == ^arg(:user_id))
-    end
-
-    read :get_by_user_email do
-      description "Look up a developer record by the associated user email."
-      argument :email, :ci_string, allow_nil?: false
-      get? true
-      filter expr(user.email == ^arg(:email))
+      description "Grant developer status to an existing Authx user. Admin only."
+      accept [:user_id]
+      # note: already set active status by below change
+      change Authx.Developers.Changes.SetGrantedBy
     end
 
     # 撤销/停用（revoke / suspend）功能待客户端级联影响与停用语义明确后实现
   end
 
   policies do
-    # 仅具有系统管理员角色（admin）的 actor 可以执行授予操作
+    # 仅具有系统管理员身份（admin）的 actor 可以执行授予操作
     policy action(:grant) do
-      authorize_if Authx.Accounts.Checks.AdminCheck
+      authorize_if Authx.Admins.Checks.AdminCheck
     end
 
     # 管理员可以查看任意 developer 记录；用户自身也可以查看自己的 developer 记录
-    policy action([:read, :get_by_user_id, :get_by_user_email]) do
-      authorize_if Authx.Accounts.Checks.AdminCheck
+    policy action(:read) do
+      authorize_if Authx.Admins.Checks.AdminCheck
       authorize_if expr(user_id == ^actor(:id))
     end
   end
@@ -72,7 +56,7 @@ defmodule Authx.Developers.Developer do
     attribute :granted_at, :utc_datetime_usec do
       allow_nil? false
       default &DateTime.utc_now/0
-      description "Timestamp when the developer role was granted."
+      description "Timestamp when developer access was granted."
     end
 
     create_timestamp :inserted_at

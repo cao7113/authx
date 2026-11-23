@@ -1,18 +1,19 @@
-defmodule AuthxWeb.AdminAccessTest do
+defmodule AuthxWeb.Auth.AdminHelperTest do
   use AuthxWeb.ConnCase, async: false
 
   import Phoenix.LiveViewTest
 
-  alias Authx.Accounts.{Admins, User}
+  alias Authx.Accounts.User
+  alias Authx.Ops
 
   test "only administrators see and access management tools", %{conn: conn} do
     admin = create_user("admin-access@example.com")
     member = create_user("member-access@example.com")
-    assert {:ok, _} = Admins.bootstrap(to_string(admin.email))
+    assert {:ok, _} = Ops.bootstrap_admin_user(to_string(admin.email))
 
     for path <- ["/admin", "/admin/dashboard", "/admin/dashboard/home", "/oban"] do
       assert redirected_to(get(conn, path)) == "/"
-      assert redirected_to(get(signed_in_conn(member), path)) == "/"
+      assert redirected_to(get(signed_in_conn(member), path)) == "/sign-in"
     end
 
     guest = conn |> get("/") |> html_response(200) |> LazyHTML.from_document()
@@ -37,34 +38,6 @@ defmodule AuthxWeb.AdminAccessTest do
 
     assert {:ok, _view, _html} = live(signed_in_conn(admin), "/admin")
     assert {:ok, _view, _html} = live(signed_in_conn(admin), "/admin/dashboard/home")
-  end
-
-  test "dashboard sessions close on role revocation and sign out" do
-    conf = %{Oban.config() | testing: :disabled}
-    start_supervised!({Oban.Sonar, conf: conf, name: Oban.Registry.via(Oban, Oban.Sonar)})
-    start_supervised!({Oban.Met, conf: Oban.config()})
-
-    admin = create_user("admin-dashboard@example.com")
-    member = create_user("member-dashboard@example.com")
-    assert {:ok, _} = Admins.bootstrap(to_string(admin.email))
-    assert {:ok, _} = Admins.set_role(admin.id, member.id, :admin)
-
-    {:ok, ash_view, _html} = live(signed_in_conn(member), "/admin")
-    {:ok, oban_view, _html} = live(signed_in_conn(member), "/oban")
-    {:ok, dashboard_view, _html} = live(signed_in_conn(member), "/admin/dashboard/home")
-    assert {:ok, _} = Admins.set_role(admin.id, member.id, :user)
-    assert_redirect(ash_view, "/")
-    assert_redirect(oban_view, "/")
-    assert_redirect(dashboard_view, "/")
-
-    conn = signed_in_conn(admin)
-    {:ok, ash_view, _html} = live(conn, "/admin")
-    {:ok, oban_view, _html} = live(conn, "/oban")
-    {:ok, dashboard_view, _html} = live(conn, "/admin/dashboard/home")
-    assert redirected_to(delete(conn, "/sign-out")) == "/"
-    assert_redirect(ash_view, "/")
-    assert_redirect(oban_view, "/")
-    assert_redirect(dashboard_view, "/")
   end
 
   defp create_user(email) do

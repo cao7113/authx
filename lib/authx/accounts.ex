@@ -1,48 +1,45 @@
 defmodule Authx.Accounts do
-  use Ash.Domain, otp_app: :authx, extensions: [AshAdmin.Domain]
+  require Ash.Query
+  alias Authx.Accounts.User
+  alias Authx.Accounts.Domain
 
-  admin do
-    show? true
+  @type user_ref :: :uuid | String.t() | User.t()
+
+  def fetch_user_by_ref(user_ref, opts \\ [])
+  def fetch_user_by_ref(%User{} = user, _opts), do: {:ok, user}
+
+  def fetch_user_by_ref(user_id, opts) when is_binary(user_id) do
+    opts = Keyword.merge([domain: Domain, authorize?: false], opts)
+
+    case Ecto.UUID.cast(user_id) do
+      {:ok, uuid} ->
+        User
+        |> Ash.Query.filter(id == ^uuid)
+        |> Ash.read_one(opts)
+
+      :error ->
+        User
+        |> Ash.Query.for_read(:get_by_email, %{email: String.trim(user_id)})
+        |> Ash.read_one(opts)
+    end
   end
 
-  resources do
-    resource Authx.Accounts.User
-    resource Authx.Accounts.Token
-  end
-
-  @doc """
-  Fetches a user by email.
-
-  Returns `{:ok, user}`, `{:error, :not_found}` when no user exists, or
-  `{:error, error}` for other failures. This is an internal lookup for
-  operational entry points that need to resolve an actor before running a
-  policy-checked action; it bypasses read policies.
-  """
-  def fetch_user_by_email(email) when is_binary(email) do
-    Authx.Accounts.User
-    |> Ash.Query.for_read(:get_by_email, %{email: String.trim(email)})
-    |> Ash.read_one(domain: __MODULE__, authorize?: false)
+  def get_user(user_ref) do
+    fetch_user_by_ref(user_ref)
     |> case do
-      {:ok, nil} -> {:error, :not_found}
-      result -> result
+      {:ok, result} -> result
+      _err -> nil
     end
   end
 
-  def fetch_admin_by_email(email) when is_binary(email) do
-    with {:ok, user} <- fetch_user_by_email(email) do
-      case user do
-        %Authx.Accounts.User{role: :admin} = admin -> {:ok, admin}
-        %Authx.Accounts.User{} -> {:error, :not_admin}
-      end
-    end
-  end
-
-  def get_admin_by_email!(email) when is_binary(email) do
-    case fetch_admin_by_email(email) do
-      {:ok, admin} -> admin
-      {:error, :not_found} -> raise "admin not found for email #{email}"
-      {:error, :not_admin} -> raise "user is not an admin for email #{email}"
-      {:error, error} -> raise "error fetching admin: #{inspect(error)}"
-    end
+  @doc "Registers a user with an email and password."
+  def register_user(email, password) when is_binary(email) and is_binary(password) do
+    User
+    |> Ash.Changeset.for_create(:register_with_password, %{
+      email: email,
+      password: password,
+      password_confirmation: password
+    })
+    |> Ash.create(domain: Domain)
   end
 end

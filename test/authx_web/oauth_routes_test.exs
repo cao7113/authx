@@ -11,7 +11,7 @@ defmodule AuthxWeb.OauthRoutesTest do
   @verifier String.duplicate("a", 43)
 
   setup do
-    developer = create_developer("oauth-routes@example.com")
+    developer = create_developer_user("oauth-routes@example.com")
     client = register_client(developer, %{scope: "mcp"})
 
     params = %{

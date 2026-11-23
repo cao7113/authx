@@ -54,7 +54,7 @@ defmodule Authx.Audit.Event do
     # There is deliberately no create policy: user-facing actor writes are
     # denied. `Authx.Audit.record/1` is the internal write path.
     policy action_type(:read) do
-      authorize_if Authx.Accounts.Checks.AdminCheck
+      authorize_if Authx.Admins.Checks.AdminCheck
     end
   end
 

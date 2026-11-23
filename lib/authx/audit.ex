@@ -4,7 +4,7 @@ defmodule Authx.Audit do
 
   Events are written by domain functions, never by user-facing forms. Reads
   are restricted to administrators; the Ash Admin route is additionally
-  protected by `AuthxWeb.Plugs.RequireAdmin`.
+  protected by `AuthxWeb.Auth.RequireAdminPlug`.
   """
 
   use Ash.Domain, otp_app: :authx, extensions: [AshAdmin.Domain]

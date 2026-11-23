@@ -4,6 +4,7 @@ defmodule Authx.Fixtures do
   """
 
   alias Authx.Accounts.User
+  alias Authx.Admins.Admin
   alias Authx.Developers
   alias Authx.Oauth.Clients
 
@@ -30,14 +31,23 @@ defmodule Authx.Fixtures do
   @doc "The redirect URI registered by test clients."
   def redirect_uri, do: @redirect_uri
 
-  @doc "Creates a user with the given email and role."
+  @doc "Creates a user and optionally grants administrator access."
   def create_user(email, role \\ :user) do
-    Ash.Seed.seed!(User, %{
-      email: email,
-      hashed_password: @hashed_password,
-      role: role,
-      confirmed_at: DateTime.utc_now()
-    })
+    user =
+      Ash.Seed.seed!(User, %{
+        email: email,
+        hashed_password: @hashed_password,
+        confirmed_at: DateTime.utc_now()
+      })
+
+    if role == :admin do
+      {:ok, _admin} =
+        Admin
+        |> Ash.Changeset.for_create(:grant, %{user_id: user.id})
+        |> Ash.create(domain: Authx.Admins, authorize?: false)
+    end
+
+    user
   end
 
   @doc """
@@ -47,12 +57,12 @@ defmodule Authx.Fixtures do
   Returns the `Authx.Developers.Developer` record, which is the actor
   developer-facing actions take.
   """
-  def create_developer(email \\ @developer_email) do
-    administrator = create_user("admin-" <> email, :admin)
+  def create_developer_user(email \\ @developer_email) do
+    admin_user = create_user("admin-" <> email, :admin)
     user = create_user(email, :user)
 
-    {:ok, developer} = Developers.grant_developer(user.id, administrator)
-    developer
+    {:ok, developer_user} = Developers.grant_developer_to(user, admin_user)
+    developer_user
   end
 
   @doc "Registers a client owned by `developer`, with test defaults."

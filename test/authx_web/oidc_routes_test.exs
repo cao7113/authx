@@ -9,7 +9,7 @@ defmodule AuthxWeb.OidcRoutesTest do
   @verifier String.duplicate("v", 43)
 
   setup do
-    developer = create_developer("oidc-routes@example.com")
+    developer = create_developer_user("oidc-routes@example.com")
 
     client =
       register_client(developer, %{

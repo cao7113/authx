@@ -346,7 +346,7 @@ end
 live "/settings/apps", Settings.AppsLive, :index
 ```
 
-LiveView 使用 `on_mount {AuthxWeb.LiveUserAuth, :live_user_required}`。未登录
+LiveView 使用 `on_mount {AuthxWeb.Auth.LiveUserAuth, :live_user_required}`。未登录
 用户被重定向到 `/sign-in`，登录后回到本页。页面属于账号设置，不属于
 `/admin`，因此**不检查 admin**。
 

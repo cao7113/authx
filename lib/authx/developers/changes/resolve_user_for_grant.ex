@@ -1,6 +1,6 @@
 defmodule Authx.Developers.Changes.ResolveUserForGrant do
   @moduledoc """
-  Resolves the user for granting the developer role, prioritizing email lookup,
+  Resolves the user for granting developer access, prioritizing email lookup,
   and falling back to user_id. Automatically sets granted_by_user_id from actor.
   """
   use Ash.Resource.Change

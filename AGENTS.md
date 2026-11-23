@@ -9,13 +9,13 @@ This is a web application written using the Phoenix web framework.
 
 When defining database or context query functions (e.g., in Phoenix Contexts), adhere strictly to the following return type contracts:
 
+* **`fetch_*` / `fetch_*_by_*`**: Strict lookup returning a wrapped tagged tuple, enforcing explicit pattern matching (e.g., inside `with` statements). Note: `fetch` does not have a bang (`!`) variant.
+  * `fetch_user(id)` -> Returns `{:ok, %User{}|nil}` or `{:error, term()}`.
+  * `fetch_user_by_email(email)` -> Returns `{:ok, %User{}|nil}` or `{:error, term()}`.
 * **`get_*` / `get_*!` / `get_*_by_*`**: Direct lookup by primary key, unique identifier, or specific attributes.
   * `get_user(id)` -> Returns `%User{}` or `nil`.
   * `get_user!(id)` -> Returns `%User{}` or raises `Ecto.NoResultsError`.
   * `get_user_by_email(email)` -> Returns `%User{}` or `nil`.
-* **`fetch_*` / `fetch_*_by_*`**: Strict lookup returning a wrapped tagged tuple, enforcing explicit pattern matching (e.g., inside `with` statements). Note: `fetch` does not have a bang (`!`) variant.
-  * `fetch_user(id)` -> Returns `{:ok, %User{}}` or `{:error, :not_found}`.
-  * `fetch_user_by_email(email)` -> Returns `{:ok, %User{}}` or `{:error, :not_found}`.
 * **`find_*` / `find_*!` / `find_*_by_*`**: Conditional search (semantically aligned with `get`, used for explicit query or search semantics).
   * `find_user(id)` -> Returns `%User{}` or `nil`.
   * `find_user!(id)` -> Returns `%User{}` or raises an error if not found.

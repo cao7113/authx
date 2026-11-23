@@ -10,7 +10,7 @@ defmodule Authx.Oauth.ConsentsTest do
   alias Authx.Oauth.Resources.Consent
 
   setup do
-    developer = create_developer("consents-owner@example.com")
+    developer = create_developer_user("consents-owner@example.com")
     client = register_client(developer, %{client_name: "Consent test"})
     user = create_user("consent-user@example.com", :user)
 

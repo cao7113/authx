@@ -87,6 +87,9 @@ defmodule AuthxWeb do
       # Core UI components
       import AuthxWeb.CoreComponents
 
+      # Authentication helpers available directly in HEEx templates
+      import AuthxWeb.Auth.AdminHelper
+
       # Common modules used in templates
       alias Phoenix.LiveView.JS
       alias AuthxWeb.Layouts

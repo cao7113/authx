@@ -1,7 +1,7 @@
 defmodule Authx.Accounts.User do
   use Ash.Resource,
     otp_app: :authx,
-    domain: Authx.Accounts,
+    domain: Authx.Accounts.Domain,
     data_layer: AshPostgres.DataLayer,
     authorizers: [Ash.Policy.Authorizer],
     extensions: [AshAuthentication, AshAdmin.Resource]
@@ -12,7 +12,7 @@ defmodule Authx.Accounts.User do
 
   admin do
     label_field :email
-    table_columns [:id, :email, :role, :confirmed_at]
+    table_columns [:id, :email, :confirmed_at]
     actor? true
   end
 
@@ -280,13 +280,6 @@ defmodule Authx.Accounts.User do
       run AshAuthentication.Strategy.MagicLink.Request
     end
 
-    update :set_admin_role do
-      require_atomic? false
-      accept []
-      argument :role, :atom, allow_nil?: false, constraints: [one_of: [:user, :admin]]
-      change Authx.Accounts.Changes.ChangeAdminRole
-    end
-
     update :manual_confirm do
       require_atomic? false
       accept []
@@ -299,25 +292,15 @@ defmodule Authx.Accounts.User do
       change set_attribute(:confirmed_at, arg(:confirmed_at))
       change Authx.Accounts.Changes.AuditManualConfirmation
     end
-
-    update :bootstrap_admin do
-      require_atomic? false
-      accept []
-      change {Authx.Accounts.Changes.ChangeAdminRole, bootstrap?: true}
-    end
   end
 
   policies do
-    policy action(:set_admin_role) do
-      authorize_if Authx.Accounts.Checks.AdminCheck
+    policy action(:register_with_password) do
+      authorize_if always()
     end
 
     policy action(:manual_confirm) do
-      authorize_if Authx.Accounts.Checks.AdminCheck
-    end
-
-    policy action(:bootstrap_admin) do
-      forbid_if always()
+      authorize_if Authx.Admins.Checks.AdminCheck
     end
 
     bypass AshAuthentication.Checks.AshAuthenticationInteraction do
@@ -339,21 +322,19 @@ defmodule Authx.Accounts.User do
 
     attribute :confirmed_at, :utc_datetime_usec
 
-    attribute :role, :atom do
-      allow_nil? false
-      default :user
-      constraints one_of: [:user, :admin]
-    end
-
     create_timestamp :inserted_at
     update_timestamp :updated_at
   end
 
   relationships do
     has_one :developer, Authx.Developers.Developer
+
+    # has_one :admin, Authx.Admins.Admin do
+    #   destination_attribute :user_id
+    # end
   end
 
   identities do
-      identity :unique_email, [:email]
+    identity :unique_email, [:email]
   end
 end
