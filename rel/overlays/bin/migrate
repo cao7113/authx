@@ -2,4 +2,5 @@
 set -eu
 
 cd -P -- "$(dirname -- "$0")"
+unset AUTHX_OIDC_PRIVATE_KEY_PEM
 exec ./authx eval Authx.Release.migrate

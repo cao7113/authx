@@ -155,7 +155,7 @@ defmodule AuthxWeb.AuthController do
 
   defp fetch_user(user_id) do
     case Ecto.UUID.cast(user_id) do
-      {:ok, id} -> Ash.get(User, id, domain: Authx.Accounts.Domain, authorize?: false)
+      {:ok, id} -> Ash.get(User, id, domain: Authx.Accounts, authorize?: false)
       :error -> {:error, :invalid_user_id}
     end
   end
@@ -169,7 +169,7 @@ defmodule AuthxWeb.AuthController do
              strategy,
              changeset,
              user,
-             domain: Authx.Accounts.Domain
+             domain: Authx.Accounts
            ),
          :ok <-
            Authx.Accounts.User.Senders.SendNewUserConfirmationEmail.send(

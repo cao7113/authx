@@ -13,7 +13,7 @@ Authx 的 discovery、JWKS、授权、token 和 UserInfo 端点分别位于
 scope 时还包含 email 和 email_verified，申请 `profile` scope 时包含
 updated_at。UserInfo 使用独立 audience 的
 access token，且只在授权对应 scope 时返回相应 claim。scope 详情见
-[OIDC Scope 实现说明](oidc-scopes.md)。
+[OIDC Scope 实现说明](../oidc-scopes.md)。
 
 demo 的 AshAuthentication OIDC strategy 验证 ID Token，并按 `(issuer, sub)`
 关联本地用户；email 是可更新属性，不按 email 自动合并账号。退出 demo
@@ -42,7 +42,7 @@ demo 与根项目共享 `deps/` 和根 `mix.lock`，但有独立的 `_build/`、
    `AUTHX_DEMO_CALLBACK` 覆盖。重复执行 `mix dev.seed` 会复用并校验该
    客户端。它归属于 `mix dev.seed` 授予的开发者身份（开发环境管理员）。
    动态客户端注册（DCR）与 CIMD 均已关闭：客户端必须归属某个 developer，
-   只能由开发者身份创建，见 [OIDC 客户端管理](oidc-client-management.md)。
+   只能由开发者身份创建，见 [OIDC 客户端管理](../oidc-client-management.md)。
 
 3. 在根目录启动 Authx：
 
@@ -171,5 +171,5 @@ email scope 和错误回调；demo 测试覆盖身份关联与 email 更新。
   加载固定私钥文件，但尚未实现密钥轮换，不应对外用于正式生产。
 - 生产启用前仍需独立安全审查、标准兼容性测试、HTTPS、持久密钥及轮换、
   客户端管理、速率限制、审计和注销语义。不要将开发凭据用于生产。
-- 分阶段实施和上线门禁见 [OIDC 生产化与上线计划](oidc-production.md)。
-- 本地动态注册和管理员职责见 [OIDC 客户端管理](oidc-client-management.md)。
+- 分阶段实施和上线门禁见[生产就绪清单](../ops/production-readiness.md)。
+- 本地动态注册和管理员职责见 [OIDC 客户端管理](../oidc-client-management.md)。

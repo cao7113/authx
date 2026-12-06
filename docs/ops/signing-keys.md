@@ -5,10 +5,10 @@
 
 相关代码：
 
-- [`lib/authx/oauth/oidc/keys.ex`](../lib/authx/oauth/oidc/keys.ex)
-- [`lib/authx_web/controllers/oidc_controller.ex`](../lib/authx_web/controllers/oidc_controller.ex)
-- [`lib/authx/secrets.ex`](../lib/authx/secrets.ex)
-- [`config/runtime.exs`](../config/runtime.exs)
+- [`lib/authx/oauth/oidc/keys.ex`](../../lib/authx/oauth/oidc/keys.ex)
+- [`lib/authx_web/controllers/oidc_controller.ex`](../../lib/authx_web/controllers/oidc_controller.ex)
+- [`lib/authx/secrets.ex`](../../lib/authx/secrets.ex)
+- [`config/runtime.exs`](../../config/runtime.exs)
 
 ## 定位
 
@@ -95,7 +95,7 @@ ID Token 立即失效。
 ## 签发 ID Token
 
 `POST /oidc/token` 在
-[`OidcController.token/2`](../lib/authx_web/controllers/oidc_controller.ex)
+[`OidcController.token/2`](../../lib/authx_web/controllers/oidc_controller.ex)
 中完成授权码兑换后构造 claims：
 
 ```elixir

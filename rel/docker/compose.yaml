@@ -1,0 +1,91 @@
+# Compose service options: https://docs.docker.com/compose/compose-file/05-services/
+services:
+  # PostgreSQL image docs: https://github.com/docker-library/docs/tree/master/postgres
+  # Historical PostgreSQL 16/Bullseye image reference: https://github.com/docker-library/postgres/blob/master/16/bullseye/Dockerfile
+  db:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in rel/docker/env.docker}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in rel/docker/env.docker}
+      POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB in rel/docker/env.docker}
+    volumes:
+      - authx_postgres_data_pg18:/var/lib/postgresql
+    # Healthcheck reference: https://docs.docker.com/compose/compose-file/05-services/#healthcheck
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+    # Optional: add `shm_size: 256mb` here if PostgreSQL needs more shared memory.
+    # Swarm stack deploy does not support `shm_size`; add this mount to the
+    # existing service volumes list there instead:
+    # shm_size: 256mb
+    #   - type: tmpfs
+    #     target: /dev/shm
+    #     tmpfs:
+    #       size: 134217728 # 128 * 2^20 bytes = 128 MiB
+
+    # For manual SQL inspection, avoid publishing PostgreSQL's port:
+    # docker compose --project-name authx-docker-test --project-directory . \
+    #   --env-file rel/docker/env.docker -f rel/docker/compose.yaml \
+    #   exec db sh -lc 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+
+  web:
+    # Use a published image instead of the local root-context build when needed.
+    image: authx:local
+    build:
+      context: .
+      dockerfile: rel/docker/Dockerfile
+    restart: unless-stopped
+    init: true
+    user: "${DOCKER_UID:?Set DOCKER_UID in rel/docker/env.docker}:${DOCKER_GID:?Set DOCKER_GID in rel/docker/env.docker}"
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file:
+      - rel/docker/env.docker
+    environment:
+      AUTHX_ISSUER: "http://localhost:${HOST_PORT:?Set HOST_PORT in rel/docker/env.docker}"
+      AUTHX_OIDC_PRIVATE_KEY_FILE: /run/secrets/authx_oidc_private_key
+      PHX_SERVER: "true"
+      PORT: "4000"
+    volumes:
+      - ${AUTHX_OIDC_PRIVATE_KEY_HOST_PATH:?Set AUTHX_OIDC_PRIVATE_KEY_HOST_PATH in rel/docker/env.docker}:/run/secrets/authx_oidc_private_key:ro
+    ports:
+      - "127.0.0.1:${HOST_PORT:?Set HOST_PORT in rel/docker/env.docker}:4000"
+    command: ["/bin/sh", "-ec", "bin/migrate && bin/server"]
+    # Healthcheck reference: https://docs.docker.com/compose/compose-file/05-services/#healthcheck
+    healthcheck:
+      test: ["CMD-SHELL", "bin/authx pid >/dev/null"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+  # Optional one-shot HTTP smoke test; run it with `task dk:smoke`.
+  # Forward the proxy proto header so force_ssl serves the page.
+  curl:
+    image: curlimages/curl:8.8.0
+    profiles: [smoke]
+    depends_on:
+      web:
+        condition: service_healthy
+    command:
+      - --fail
+      - --show-error
+      - --silent
+      - --max-time
+      - "10"
+      - --header
+      - "X-Forwarded-Proto: https"
+      - --output
+      - /dev/null
+      - --write-out
+      - "HTTP %{http_code}\n"
+      - http://web:4000/
+
+volumes:
+  authx_postgres_data_pg18:

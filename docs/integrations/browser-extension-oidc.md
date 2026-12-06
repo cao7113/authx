@@ -2,7 +2,7 @@
 
 > 状态：设计参考。本文区分「插件使用 Authx 登录」（当前支持）与「插件直接使用
 > Authx access token 调用业务 API」（当前不支持）。实现前请先阅读
-> [OIDC 客户端认证与公开客户端威胁模型](oidc-client-authentication.md)。
+> [OAuth 2.1 / OIDC 架构与客户端管理](../oidc-client-management.md)。
 
 面向场景：某个接入 Authx 的客户端应用希望提供一个浏览器插件（Chrome /
 Edge / Firefox），用户登录后在插件中调用该应用的 API。
@@ -313,7 +313,7 @@ redirect URI。
 
 - 本地开发：`mix dev.seed` 配置的固定客户端，或开发者控制台（待实现）；
 - 生产：由 developer 身份创建并归属某个 developer（见
-  [OIDC 客户端管理](oidc-client-management.md)）。
+  [OIDC 客户端管理](../oidc-client-management.md)）。
 
 注意：回调必须是 HTTPS 且有 host、无 fragment（loopback HTTP 仅用于本地
 开发）；`chromiumapp.org` / `extensions.allizom.org` 的 HTTPS 地址满足规则。
@@ -411,6 +411,6 @@ redirect URI。
 - RFC 9068：JWT Profile for OAuth 2.0 Access Tokens
 - OpenID Connect Core 1.0：ID Token 校验、nonce
 - Authx 文档：[OIDC client demo](client-demo.md)、
-  [OIDC 客户端管理](oidc-client-management.md)、
-  [OIDC 客户端认证与公开客户端威胁模型](oidc-client-authentication.md)、
-  [OIDC 生产化与上线计划](oidc-production.md)
+  [OIDC 客户端管理](../oidc-client-management.md)、
+  [OAuth 2.1 / OIDC 架构与客户端管理](../oidc-client-management.md)、
+  [运维文档 / 生产就绪清单](../ops/production-readiness.md)

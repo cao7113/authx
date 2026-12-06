@@ -45,6 +45,17 @@ defmodule Authx.Developers do
     end
   end
 
+  def get_developer_by_id(developer_id, opts \\ [])
+      when is_binary(developer_id) do
+    Developer
+    |> Ash.Query.filter(id == ^developer_id)
+    |> Ash.read_one(Keyword.merge([authorize?: false], opts))
+    |> case do
+      {:ok, developer} -> developer
+      _ -> nil
+    end
+  end
+
   def active_developer_user?(user_ref) do
     if developer = get_developer_by_user_ref(user_ref) do
       developer.status == :active

@@ -1,7 +1,7 @@
 defmodule Authx.Accounts.Token do
   use Ash.Resource,
     otp_app: :authx,
-    domain: Authx.Accounts.Domain,
+    domain: Authx.Accounts,
     data_layer: AshPostgres.DataLayer,
     authorizers: [Ash.Policy.Authorizer],
     extensions: [AshAuthentication.TokenResource]

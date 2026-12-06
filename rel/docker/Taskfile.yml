@@ -1,0 +1,40 @@
+version: '3'
+
+tasks:
+  default: task smoke
+  
+  build:
+    desc: Build the local Docker test image
+    dir: "{{.ROOT_DIR}}"
+    cmds:
+      - docker compose --project-name authx-docker-test --project-directory . --env-file rel/docker/env.docker -f rel/docker/compose.yaml build
+
+  up:
+    desc: Start the local Docker container test
+    dir: "{{.ROOT_DIR}}"
+    cmds:
+      - docker compose --project-name authx-docker-test --project-directory . --env-file rel/docker/env.docker -f rel/docker/compose.yaml up --build -d
+
+  smoke:
+    desc: Run a one-shot HTTP smoke test and stop its containers
+    dir: "{{.ROOT_DIR}}"
+    cmds:
+      - docker compose --project-name authx-docker-test --project-directory . --env-file rel/docker/env.docker -f rel/docker/compose.yaml --profile smoke up --build --abort-on-container-exit --exit-code-from curl
+
+  ps:
+    desc: Show local Docker test containers
+    dir: "{{.ROOT_DIR}}"
+    cmds:
+      - docker compose --project-name authx-docker-test --project-directory . --env-file rel/docker/env.docker -f rel/docker/compose.yaml ps
+
+  logs:
+    desc: Follow the local Docker web logs
+    dir: "{{.ROOT_DIR}}"
+    cmds:
+      - docker compose --project-name authx-docker-test --project-directory . --env-file rel/docker/env.docker -f rel/docker/compose.yaml logs -f web
+
+  down:
+    desc: Remove local Docker test containers while preserving data
+    dir: "{{.ROOT_DIR}}"
+    cmds:
+      - docker compose --project-name authx-docker-test --project-directory . --env-file rel/docker/env.docker -f rel/docker/compose.yaml --profile smoke down

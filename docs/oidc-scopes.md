@@ -2,7 +2,7 @@
 
 本文说明 Authx 作为 OpenID Connect 身份提供商（IdP）时 scope 的语义、校验路径，
 以及 `openid`、`email`、`profile` 三个 scope 的具体实现。协议端点与整体架构见
-[OAuth 2.1 与 OIDC 架构说明](oauth-and-oidc-architecture.md)。
+[OAuth 2.1 / OIDC 架构与客户端管理](oidc-client-management.md)。
 
 ---
 
@@ -256,4 +256,4 @@ claims_supported: ["sub", "email", "email_verified", "updated_at"],
 - `profile` 目前只下发 `updated_at`，因为用户模型没有姓名、昵称、头像等字段。
 - `.well-known/openid-configuration` 的 scope/claim 列表为手写，修改时需人工保持一致。
 
-生产化门禁见 [OIDC 生产化与上线计划](oidc-production.md)。
+生产化门禁见[运维文档 / 生产就绪清单](ops/production-readiness.md)。

@@ -11,6 +11,7 @@ defmodule Authx.Developers.Checks.ActiveDeveloper do
   use Ash.Policy.SimpleCheck
 
   alias Authx.Accounts.User
+  alias Authx.Developers.Developer
 
   @impl true
   def describe(_opts), do: "the actor is a current active developer"
@@ -18,6 +19,14 @@ defmodule Authx.Developers.Checks.ActiveDeveloper do
   @impl true
   def match?(%User{} = user, _context, _opts),
     do: Authx.Developers.active_developer_user?(user)
+
+  @impl true
+  def match?(%Developer{} = developer, _context, _opts) do
+    case Authx.Developers.get_developer_by_id(developer.id) do
+      %Developer{status: :active} -> true
+      _ -> false
+    end
+  end
 
   def match?(_, _, _), do: false
 end

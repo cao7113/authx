@@ -2,7 +2,9 @@ defmodule Authx.Mailer do
   use Swoosh.Mailer, otp_app: :authx
 
   def local_preview? do
-    local?() && adapter() == Swoosh.Adapters.Local
+    Application.get_env(:authx, :dev_routes, false) &&
+      local?() &&
+      adapter() == Swoosh.Adapters.Local
   end
 
   def local? do

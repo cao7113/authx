@@ -1,0 +1,30 @@
+version: "3"
+
+vars:
+  FLY_APP_NAME: authx
+
+tasks:
+  default:
+    dir: "{{.ROOT_DIR}}"
+    cmds:
+      - fly status --app {{.FLY_APP_NAME}}
+  st:
+    dir: "{{.ROOT_DIR}}"
+    cmds:
+      - fly status --app {{.FLY_APP_NAME}}
+  log:
+    dir: "{{.ROOT_DIR}}"
+    cmds:
+      - fly logs --app {{.FLY_APP_NAME}}
+  open:
+    dir: "{{.ROOT_DIR}}"
+    cmds:
+      - fly apps open --app {{.FLY_APP_NAME}}
+  deploy:
+    dir: "{{.ROOT_DIR}}"
+    cmds:
+      - fly deploy --config rel/flyio/fly.toml --remote-only --app {{.FLY_APP_NAME}}
+  secrets:
+    dir: "{{.ROOT_DIR}}"
+    cmds:
+      - fly secrets list --app {{.FLY_APP_NAME}}

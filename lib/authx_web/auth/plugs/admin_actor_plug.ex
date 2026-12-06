@@ -13,8 +13,8 @@ defmodule AuthxWeb.Auth.AdminActorPlug do
 
     [
       actor: user,
-      actor_domain: Authx.Accounts.Domain,
-      actor_resources: [{Authx.Accounts.Domain, Authx.Accounts.User}],
+      actor_domain: Authx.Accounts,
+      actor_resources: [{Authx.Accounts, Authx.Accounts.User}],
       actor_paused: false,
       # todo
       authorizing: false,

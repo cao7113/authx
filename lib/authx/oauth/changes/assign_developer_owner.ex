@@ -13,10 +13,23 @@ defmodule Authx.Oauth.Changes.AssignDeveloperOwner do
 
   alias Authx.Accounts.User
   alias Authx.Developers
+  alias Authx.Developers.Developer
 
   @impl true
   def change(changeset, _opts, %{actor: %User{} = actor}) do
     if developer = Developers.get_developer_by_user_ref(actor) do
+      if developer.status == :active do
+        Ash.Changeset.force_change_attribute(changeset, :developer_id, developer.id)
+      else
+        reject(changeset)
+      end
+    else
+      reject(changeset)
+    end
+  end
+
+  def change(changeset, _opts, %{actor: %Developer{} = actor}) do
+    if developer = Developers.get_developer_by_id(actor.id) do
       if developer.status == :active do
         Ash.Changeset.force_change_attribute(changeset, :developer_id, developer.id)
       else
@@ -32,7 +45,7 @@ defmodule Authx.Oauth.Changes.AssignDeveloperOwner do
   defp reject(changeset) do
     Ash.Changeset.add_error(changeset,
       field: :developer_id,
-      message: "requires an active developer user"
+      message: "an active developer must register the client"
     )
   end
 end

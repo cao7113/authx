@@ -76,7 +76,7 @@ config :authx,
   ecto_repos: [Authx.Repo],
   generators: [timestamp_type: :utc_datetime],
   ash_domains: [
-    Authx.Accounts.Domain,
+    Authx.Accounts,
     Authx.Oauth.Domain,
     Authx.Developers.Domain,
     Authx.Admins.Domain,

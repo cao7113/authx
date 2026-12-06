@@ -1,0 +1,36 @@
+app = "authx"
+primary_region = "nrt"
+kill_signal = "SIGTERM"
+
+[build]
+
+[deploy]
+release_command = "/app/bin/migrate"
+
+[env]
+AUTHX_ISSUER = "https://authx.fly.dev"
+AUTHX_OIDC_PRIVATE_KEY_FILE = "/tmp/authx_oidc_private_key.pem"
+ECTO_IPV6 = "true"
+PHX_HOST = "authx.fly.dev"
+PORT = "4000"
+
+[http_service]
+internal_port = 4000
+force_https = true
+auto_stop_machines = "suspend"
+auto_start_machines = true
+min_machines_running = 0
+processes = ["app"]
+
+[[http_service.checks]]
+grace_period = "30s"
+interval = "30s"
+method = "GET"
+path = "/"
+timeout = "5s"
+headers = { "X-Forwarded-Proto" = "https" }
+
+[[vm]]
+cpu_kind = "shared"
+cpus = 1
+memory = "512mb"

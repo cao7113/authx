@@ -1,6 +1,13 @@
 # https://taskfile.dev/docs/guide
 # https://taskfile.dev/reference/templating/
 version: '3'
+includes:
+  flyio:
+    aliases: [f, fly]
+    taskfile: rel/flyio/Taskfile.yml
+  dk:
+    taskfile: rel/docker/Taskfile.yml
+
 tasks:
   default: mix test
   sh: iex --erl "-kernel shell_history enabled" -S mix
@@ -17,3 +24,4 @@ tasks:
 
   setup: |
     mix setup
+  

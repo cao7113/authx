@@ -44,8 +44,9 @@ GitHub 的 *Authorized OAuth Apps* 页面：登录后看到「我已授权应用
 - `GET/POST /oidc/userinfo`
 - `GET /oidc/jwks`、`GET /.well-known/openid-configuration`
 
-没有 `end_session_endpoint`，没有 `revocation_endpoint`，也没有「已授权应用」
-页面。`/sign-out` 由 `sign_out_route` 生成，只执行
+没有 `end_session_endpoint` 或 `revocation_endpoint`。用户自助页面已实现为
+登录保护的 `GET /settings/apps`，用于查看和撤销本人 consent；它不提供客户端
+管理功能。`/sign-out` 由 `sign_out_route` 生成，只执行
 `clear_session(:authx)`（[`AuthxWeb.AuthController.sign_out/2`](../lib/authx_web/controllers/auth_controller.ex)）。
 
 ### 1.2 Consent 资源
@@ -213,7 +214,7 @@ audit_events
   用户/客户端，使用 `nilify` 或不做外键并保留快照。consent 表当前已有
   user/client 外键，删除仍受约束。
 - **只在 Admin 中可查**：read 策略使用
-  `Authx.Accounts.Checks.AdminCheck`，普通用户、developers 和匿名访问都
+  `Authx.Admins.Checks.AdminCheck`，普通用户、developers 和匿名访问都
   读不到。注意 Ash Admin 的 actor 传递与授权不能仅靠界面开关，查询入口
   仍需保留管理员路由保护（见 8 节）。
 - 首版不要求做审计查询界面；先把事件写正确，检索可以先用 Ash Admin 或
@@ -438,7 +439,7 @@ LiveView 使用 `on_mount {AuthxWeb.Auth.LiveUserAuth, :live_user_required}`。�
 补充：consent 的 `destroy` 不应暴露给协议 internals 之外的任意 actor。
 Consent 资源暂不暴露在 Ash Admin，避免运营界面绕过用户同意语义。审计
 事件可以出现在 Admin 中，但只允许读，且必须确认 actor 确实是管理员（见
-[`Authx.Accounts.Checks.AdminCheck`](../lib/authx/accounts/checks/admin_check.ex)）。
+[`Authx.Admins.Checks.AdminCheck`](../lib/authx/admins/checks/admin_check.ex)）。
 
 ## 9. 测试计划
 
@@ -574,7 +575,7 @@ OIDC Back-Channel Logout 可以在用户撤销或会话结束时，由 Authx 向
   一致）。
 - 用户被禁用/删除时，应批量撤销其 consent，并定义已签发令牌与
   authorization code 的处理方式。当前系统尚未实现用户禁用语义，需与
-  [生产化计划](oidc-production.md) 中的门禁一起设计。
+  [生产就绪清单](ops/production-readiness.md)中的门禁一起设计。
 
 ### 11.8 审计展示与合规
 

@@ -1,5 +1,10 @@
 import Config
 
+config :authx,
+  github_client_id: System.get_env("GITHUB_CLIENT_ID"),
+  github_client_secret: System.get_env("GITHUB_CLIENT_SECRET"),
+  github_redirect_uri: System.get_env("GITHUB_REDIRECT_URI")
+
 # config/runtime.exs is executed for all environments, including
 # during releases. It is executed after compilation and before the
 # system starts, so it is typically used to load production configuration
@@ -45,6 +50,8 @@ config :authx, :phx_host, host
 # Authx-specific OIDC configuration. The OAuth2/OIDC routes are always mounted,
 # so a production deployment must provide these values.
 if config_env() == :prod do
+  config :authx, :master_email, System.get_env("MASTER_EMAIL", "admin@authx.s")
+
   ## OIDC and OAuth2 configuration
   issuer =
     System.get_env("AUTHX_ISSUER") ||

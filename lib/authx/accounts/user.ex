@@ -1,7 +1,7 @@
 defmodule Authx.Accounts.User do
   use Ash.Resource,
     otp_app: :authx,
-    domain: Authx.Accounts.Domain,
+    domain: Authx.Accounts,
     data_layer: AshPostgres.DataLayer,
     authorizers: [Ash.Policy.Authorizer],
     extensions: [AshAuthentication, AshAdmin.Resource]
@@ -65,6 +65,13 @@ defmodule Authx.Accounts.User do
         require_interaction? true
 
         sender Authx.Accounts.User.Senders.SendMagicLinkEmail
+      end
+
+      github :github do
+        client_id Authx.Secrets
+        client_secret Authx.Secrets
+        redirect_uri Authx.Secrets
+        identity_resource Authx.Accounts.UserIdentity
       end
     end
   end
@@ -292,6 +299,29 @@ defmodule Authx.Accounts.User do
       change set_attribute(:confirmed_at, arg(:confirmed_at))
       change Authx.Accounts.Changes.AuditManualConfirmation
     end
+
+    create :register_with_github do
+      argument :user_info, :map, allow_nil?: false
+      argument :oauth_tokens, :map, allow_nil?: false, sensitive?: true
+      upsert? true
+      upsert_identity :unique_email
+
+      change AshAuthentication.GenerateTokenChange
+      change AshAuthentication.Strategy.OAuth2.IdentityChange
+
+      change {AshAuthentication.Strategy.OAuth2.UserInfoToAttributes, fields: [:email]}
+
+      # Required if you're using the password & confirmation strategies
+      upsert_fields []
+      change set_attribute(:confirmed_at, &DateTime.utc_now/0)
+
+      change after_action(fn _changeset, user, _context ->
+               case user.confirmed_at do
+                 nil -> {:error, "Unconfirmed user exists already"}
+                 _ -> {:ok, user}
+               end
+             end)
+    end
   end
 
   policies do
@@ -317,6 +347,7 @@ defmodule Authx.Accounts.User do
     end
 
     attribute :hashed_password, :string do
+      allow_nil? true
       sensitive? true
     end
 

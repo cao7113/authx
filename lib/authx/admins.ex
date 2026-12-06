@@ -39,6 +39,14 @@ defmodule Authx.Admins do
     end
   end
 
+  def master_email do
+    Application.get_env(:authx, :master_email)
+  end
+
+  def master do
+    get_admin_user(master_email())
+  end
+
   def fetch_admin_user_by_ref(user_ref, opts \\ []) do
     case fetch_admin_by_user_ref(user_ref, opts) do
       {:ok, _admin} ->

@@ -1,4 +1,4 @@
-# OIDC 身份与客户端管理
+# OAuth 2.1 / OIDC 架构与客户端管理
 
 ## 定位与原则
 
@@ -12,13 +12,33 @@ Authx 是面向**超级个人开发者**的独立身份服务：一个人开发�
 Authx 用户可同时拥有两种角色，初期通常由同一个人承担。
 
 **评价：** 这个划分合理：身份、权限和操作入口都与职责一致，同一人使用
-也不必共享管理员权限给开发者流程。代价是要实现角色授权、独立控制台、
-所有权校验和已有数据迁移。首版不引入组织、多所有者、应用审核或
+也不必共享管理员权限给开发者流程。当前代码已实现 developer 角色、客户端
+归属、客户端创建/修改 action 和受限的 remote-shell 运维入口；开发者控制台、
+停用/重新启用、完整输入校验和审计展示仍待完成。首版不引入组织、多所有者、应用审核或
 开发者自助注册；以后可以按需扩展 API 和工具。
 
 文中「当前」表示代码已具备的能力；「建议」和「待实现」不是已有功能。
 本地试运行不等于面向公网的正式生产。生产安全门禁另见
-[OIDC 生产化与上线计划](oidc-production.md)。
+[运维文档 / 生产就绪清单](ops/production-readiness.md)。
+
+## OAuth 2.1 与 OIDC 架构
+
+Authx 有两个用途不同、共享底层客户端数据的授权服务器：
+
+| 服务器 | 用途 | 路由与能力 |
+|---|---|---|
+| `Authx.Oauth.Server` | OAuth 2.1 资源授权，面向 API、MCP 等资源 | `/oauth/*`；scope 为 `mcp`；动态注册关闭 |
+| `Authx.Oauth.Oidc.Server` | OpenID Connect 身份提供方（IdP），供第三方依赖方（RP）登录 | discovery、`/oidc/jwks`、`/oidc/authorize`、`/oidc/token`、`/oidc/userinfo`；scope 为 `openid`、`email`、`profile`；DCR 与 CIMD 关闭 |
+
+`Authx.Oauth.Server` 处理资源访问授权；OIDC server 在 OAuth 授权码流程上增加
+身份认证语义，签发由 RS256 签名的 ID Token 并发布 JWKS。ID Token 用于客户端
+验证用户身份，access token 用于访问指定资源，两者不可互换。OIDC scope 的
+校验与 claim 语义见[scope 实现说明](oidc-scopes.md)，签名密钥运维见
+[签名密钥手册](ops/signing-keys.md)。
+
+两种流程共享 `Authx.Oauth` 领域中的 Client、Consent、AuthorizationCode 和
+RefreshToken 资源。协议实现位于 `lib/authx/oauth/`，与 `Authx.Accounts` 的
+用户身份和 `Authx.Developers` 的开发者资格分离；客户端必须归属有效 developer。
 
 ## 概念和角色
 
@@ -35,8 +55,9 @@ Authx 用户可同时拥有两种角色，初期通常由同一个人承担。
   账号须另行获授权才能使用 developer 功能。
 - **客户端应用开发者（developer）**：开发、配置和维护接入应用的人或
   团队。目标首版以经管理员授权的现有 Authx 用户为主体，通过专用控制台
-  管理自己名下的客户端；不需要再注册另一个登录账号。当前代码尚无独立
-  developer 角色、开发者控制台及客户端归属。
+  管理自己名下的客户端；不需要再注册另一个登录账号。当前代码已实现独立
+  developer 记录和客户端归属，但尚无开发者控制台；本地开发使用
+  `mix dev.seed`，生产环境通过受限 remote-shell 运维。
 - **客户端用户**：使用某个接入应用的人。使用 Authx 登录时，此人也是
   OIDC 的最终用户；应用可以为其建立自己的用户记录、会话和业务权限。
   客户端用户与 Authx 用户可对应同一个人，但它们属于不同系统的数据，
@@ -89,10 +110,10 @@ ID Token 供客户端验证用户身份，access token 用于访问指定资源�
 1. **目标：** 用户先使用现有 Authx 认证体系登录；管理员在后台手动授予
    其 developer 角色。该用户通过开发者控制台注册应用并成为其所有者。
    注册后立即可用，没有应用审核，也不等同于用户已同意授权。
-   **当前：** developer 角色与客户端归属已落地，注册须以开发者身份
-   （`Authx.Developers.Developer` 作为 actor）执行；开发者控制台尚未实现，
-   本地开发由 `mix dev.seed` 注册，生产环境在 remote shell 中用
-   `Authx.Ops.ensure_client/3` 注册（见 [Ops](ops.md)）。
+   **当前：** developer 角色与客户端归属已落地，注册须以当前有效 developer
+   或有 developer 权限的用户作为 actor；开发者控制台尚未实现，本地开发由
+   `mix dev.seed` 注册，生产环境在 remote shell 中用 `Authx.Ops.ensure_client/3`
+   注册（见[运维入口](ops/README.md)）。
 2. 最终用户从应用发起登录，应用带 `state`、`nonce` 和 PKCE 跳转 Authx。
    用户的 Authx 凭据提交给 Authx，而不是客户端应用。
 3. Authx 校验客户端和回调，必要时让用户登录并同意所请求的 scope；已有
@@ -116,7 +137,8 @@ ID Token 供客户端验证用户身份，access token 用于访问指定资源�
 - **管理入口**：`/admin` 已挂载 Ash Admin，HTTP 入口和 LiveView 均检查
   管理员身份；`Authx.Accounts` 已向 Ash Admin 显示。生产环境没有 Mix，
   开发者授权与客户端操作在 remote shell 中通过 `Authx.Ops` 的
-  `grant_developer/2`、`ensure_client/2` 执行（见 [Ops](ops.md)）；`Authx.Ops` 负责按 email 解析用户和 developer，再调用
+  `bootstrap_developer/2`、`ensure_client/3` 执行（见[运维入口](ops/README.md)）；
+  `Authx.Ops` 负责按 email 解析用户和 developer，再调用
   `Authx.Developers` / `Authx.Oauth.Clients`，这些操作仍以解析出的
   admin/developer 作为 actor 走策略。
   普通用户不应能进入管理入口。
@@ -126,7 +148,7 @@ ID Token 供客户端验证用户身份，access token 用于访问指定资源�
   决定且不能作为输入提交（`developer_id` 不在 accept 列表中，且不可写）。
   读取已放开给任意已登录用户（客户端记录不含凭据，供「已授权应用」页面
   展示元数据），但 `Authx.Oauth.Clients` 的列表与查找会显式按 `developer_id`
-  过滤，因此不同 developer 在控制台中仍然互不可见；普通用户、匿名访问
+  过滤，因此不同 developer 只能读取自己的记录；普通用户、匿名访问
   只能读到客户端元数据，不能执行任何写操作。更新通过 `:update` action（上下文入口
   `Authx.Oauth.Clients.update/3`）执行，接受与注册相同的元数据字段，策略
   同样是「当前有效 developer 且为属主」；归属不能通过输入修改。创建和
@@ -138,9 +160,10 @@ ID Token 供客户端验证用户身份，access token 用于访问指定资源�
   不再发布 `registration_endpoint`，共享注册令牌机制已移除。共享令牌只能
   证明持有者被管理员告知过该凭据，无法识别是哪个开发者，不能满足归属或
   审计要求；面向自动化的按开发者凭据尚未设计。
-- **客户端管理缺口**：当前没有修改与停用 action、停用状态和停用语义，
-  也没有面向开发者的界面（控制台待实现）。删除 action 存在但没有任何
-  主体被授权调用，不能把物理删除当作停用。
+- **客户端管理缺口**：创建与修改 action 已实现，但没有客户端停用/重新启用
+  action、停用状态和停用语义，也没有面向开发者的界面。`/settings/apps` 是
+  用户查看并撤销自己 consent 的页面，不是开发者客户端控制台。删除 action
+  存在但没有任何主体被授权调用，不能把物理删除当作停用。
 
 ## 开发者与客户端需求
 
@@ -175,11 +198,12 @@ ID Token 供客户端验证用户身份，access token 用于访问指定资源�
   一个开发者可拥有多个客户端。归属只来自已认证的开发者身份（actor），
   不能提交任意 owner ID：`developer_id` 不在创建 action 的 accept 列表中，
   且在资源上不可写。组织归属、多所有者、委托和团队协作暂不实现。
-- **已实现（读取与创建）** 客户端读取已放开给任意已登录 actor；开发者
+- **已实现（读取、创建与修改）** 客户端读取已放开给任意已登录 actor；开发者
   控制台的列表与查找（`Authx.Oauth.Clients.list/1`、`fetch_by_*`）显式按
   `developer_id` 过滤，因此开发者之间仍互不可见，普通用户和匿名访问
   只能读取客户端元数据，不能执行写操作。客户端创建不需要管理员逐个审核；
-  用户对客户端数据的 consent 仍独立存在。修改与停用 action 待实现。
+  用户对客户端数据的 consent 仍独立存在。客户端 `:update` action 已实现，
+  仅当前有效且为该客户端所有者的 developer 可调用；开发者控制台仍未实现。
 - **已实现** admin 不因拥有 admin 角色而自动作为 developer 创建或管理
   客户端：注册、修改、删除仍要求当前有效的 developer 且为属主；未获
   developer 资格的 admin 不能管理客户端（读取元数据除外）。管理员是否
@@ -188,7 +212,8 @@ ID Token 供客户端验证用户身份，access token 用于访问指定资源�
 - 创建、修改和停用需在资源层执行相同的授权、归属和输入校验，覆盖
   开发者控制台及未来 API；仅限制页面入口不足以隔离数据。创建已实现
   归属与安全关键项校验（回调 URI、认证方式）；grant、response 和 scope
-  校验以及修改、停用 action 待实现。
+  校验及停用/重新启用 action 待实现。修改 action 已有所有权策略，并复用
+  回调 URI和认证方式校验。
 - 客户端停用、重新启用、所有者停用和归属转移对新授权、未兑换授权码、
   已签发令牌、consent 及应用本地会话的影响必须先定义并测试；不能把
   删除记录或撤销开发者资格等同于所有令牌和会话立即失效。
@@ -249,8 +274,8 @@ ID Token 供客户端验证用户身份，access token 用于访问指定资源�
    在回填与约束切换时暂停旧注册，或提供经过验证的受控归属写入；禁止
    产生新的无主客户端。上线前演练备份、失败处理和回滚，不盲目删除数据。
 5. 在 `OauthClient` 上提供明确的开发者 action 和资源授权，满足所属
-   客户端的列表、创建、修改和停用；在实施前确定停用和所有者状态变更
-   的语义，不以物理删除替代停用。
+   客户端的列表、创建、修改和停用。列表、创建与修改已实现；在实施停用前
+   确定停用和所有者状态变更的语义，不以物理删除替代停用。
 6. 将客户端名称、回调 URI、允许的 scope、grant 和认证方式的校验放在
    所有入口共用的资源 action 或共享校验层。**部分完成**：回调 URI
    （HTTPS 或本机回环 HTTP、无 fragment）与认证方式（仅 `none`）已在
@@ -301,6 +326,78 @@ ID Token 供客户端验证用户身份，access token 用于访问指定资源�
 - 授权请求必须使用已登记的完整回调地址。注册信息存入 Authx 数据库；
   developer 资格由管理员手动授予，没有可配置的应用审核。
 
+## 客户端认证与公开客户端威胁模型
+
+### 当前支持范围
+
+- discovery 只公布 `token_endpoint_auth_method=none`；客户端注册 action 也只接受
+  `none`。Authx 不签发或验证 `client_secret`、Basic 凭据或 `client_assertion`。
+- token 端点收到客户端凭据时，上游返回 `400 invalid_client`（公开客户端错误）；
+  引入机密客户端认证时应一并按规范统一状态码和错误头。
+- `client_id` 是公开标识，不是凭据。公开客户端可以发起授权，但仅知道
+  `client_id` 不足以兑换授权码或取得令牌。
+- 防止授权码被冒用依赖回调 URI 精确匹配、S256 PKCE、`state`/`nonce`、用户
+  登录与 consent，以及短期、一次性授权码。PKCE 绑定授权码，不等同于客户端认证。
+- 上游 `ash_authentication_oauth2_server` 0.4 假定所有客户端均为公开客户端，
+  token 端点会拒绝客户端凭据。因此只放开资源层字段校验不会启用机密客户端。
+
+### 威胁与剩余风险
+
+| 情况 | 当前防护或限制 |
+|---|---|
+| 攻击者修改回调地址或截获授权码 | 注册回调精确匹配；兑换时校验客户端、回调和 PKCE verifier |
+| 攻击者只知道 `client_id` | 可发起授权请求，但不能据此取得令牌；仍须通过用户登录、consent 和 PKCE |
+| 重复触发授权或无效 token 请求 | 当前缺少速率限制、审计和告警，存在骚扰与资源消耗风险 |
+| Consent 钓鱼 | consent 应清楚展示客户端名称、回调来源和 scope；用户需核对授权对象 |
+| 客户端设备或日志泄露 verifier、授权码或 token | PKCE 无法防御客户端自身被攻陷；客户端不得记录这些凭据 |
+| 假冒公开客户端发起请求 | 协议不能区分真正客户端与仅知道 `client_id` 的程序；由回调绑定、PKCE、consent 缓解 |
+
+授权码流程还校验 scope 子集、response/grant、nonce 和 resource；ID Token 校验
+签名、issuer、audience、时效及 nonce。公开客户端的这些防护不能替代限流、审计、
+日志脱敏和清晰的 consent 页面。
+
+### 扩展认证方式的前置条件
+
+启用任何机密客户端方式前，必须同时处理：
+
+1. discovery 声明、客户端注册和管理界面的可选认证方式；
+2. token 端点对凭据格式、混用方式、认证失败状态码及 `WWW-Authenticate` 的校验；
+3. 凭据的安全存储、一次性展示、轮换、撤销和审计；
+4. 速率限制、日志脱敏、TLS、正负向测试及运维恢复。
+
+优先推动上游库按每个客户端的认证方式分派校验；Authx 负责客户端策略与凭据
+生命周期，不应复制上游授权码、PKCE 和 token 核心逻辑。
+
+### 建议路线
+
+- **先补基础防护**：授权、consent、token 端点限流；审计认证失败与凭据生命周期，
+  但日志不得包含 secret、assertion、授权码、verifier 或 token 明文。
+- **优先支持 `client_secret_basic`**，`client_secret_post` 仅作为兼容选项。Secret
+  应为高熵随机值、只在创建或轮换时展示，存储哈希并恒定时间比较；机密客户端仍
+  使用 PKCE。Basic 认证按 RFC 6749 §2.3.1 先对 client ID 和 secret 做
+  form-urlencode 再构造凭据；POST 方式的 secret 只能放在 TLS 请求体中，并避免
+  被请求日志记录。Secret 至少 256 bit 随机，只存哈希，设置过期/轮换和审计；
+  若允许低熵或用户自选 secret，使用 Argon2/bcrypt，比较时恒定时间执行。
+  不得在浏览器或移动端保存 client secret。
+- **后续考虑 `private_key_jwt`**：需校验 issuer/subject、audience、有效期、
+  `jti` 防重放、签名算法白名单和客户端 JWKS 轮换；`iss` 与 `sub` 应等于
+  client ID，`aud` 应匹配 token endpoint 或 issuer，`exp` 应很短（例如不超过
+  5 分钟），`iat` 应在允许的时钟偏差内；禁止 `none` 和对称算法，不保存客户端
+  私钥。若使用 `jwks_uri`，还需防 SSRF、缓存并设定超时。
+- **按明确需求再考虑 mTLS 或 DPoP**：mTLS 需要明确反向代理的证书信任边界、
+  证书校验与轮换；需要 sender-constrained access token 时应按 RFC 8705 绑定
+  证书。DPoP（RFC 9449）是 sender-constrained token 机制，不是客户端认证方式。
+
+不得把 secret 放入浏览器、移动端或 query string；不得用 PKCE 代替客户端认证，
+也不得只改 discovery 或接受多个认证机制混用。认证失败应使用一致的
+`invalid_client` / `invalid_request` 语义；Basic 认证失败应返回 401 并带
+`WWW-Authenticate`。
+
+最小测试需覆盖公开客户端正确 PKCE 成功、携带任意客户端凭据时拒绝且不消耗
+授权码、错误回调或 verifier 被拒绝，以及未来启用的每种认证方式之成功、失败、
+混用、过期、重放和轮换场景。协议参考：RFC 6749、7523、8705、9449、9700 和
+OpenID Connect Core §9。
+
 ## 当前本地开发使用
 
 本地开发使用现有开发数据库、用户和开发者身份，不需要注册令牌。首次
@@ -318,7 +415,7 @@ mix dev.setup
 foo 客户端（id `00000000-0000-7000-8000-000000000002`，默认回调
 `http://localhost:4002/auth/user/authx/callback`，可用
 `AUTHX_FOO_CALLBACK` 覆盖），接入步骤见
-[Authx Foo 接入 Authx OIDC](authx-foo-oidc-client.md)。重复执行会复用这些
+[Authx Foo 接入 Authx OIDC](integrations/authx-foo-oidc-client.md)。重复执行会复用这些
 客户端并校验配置一致；若存在不同 id 的同名客户端或配置不一致，任务会
 报错要求先检查或删除。
 
@@ -333,14 +430,13 @@ mix phx.server
 本机可访问的代理。不要将开发默认账号或密钥暴露到公网。
 
 固定的 `client_id` 可直接用于发起 authorization code + S256 PKCE 流程。
-客户端登录示例见 [OIDC client demo](client-demo.md)。客户端认证方式的威胁
-模型与扩展建议见
-[OIDC 客户端认证与公开客户端威胁模型](oidc-client-authentication.md)；
+客户端登录示例见 [OIDC client demo](integrations/client-demo.md)；客户端认证方式
+与公开客户端威胁模型见上文；
 浏览器插件的登录与 API 授权模型见
-[浏览器插件接入 Authx OIDC](browser-extension-oidc.md)。
+[浏览器插件接入 Authx OIDC](integrations/browser-extension-oidc.md)。
 
 ## 后续工作
 
 先确认待定的生命周期和管理员应急操作边界，再按上面的顺序落实 developer
 角色、客户端归属、管理员手动授权及独立开发者控制台。API/CLI 后续按需
-实现；正式生产前仍须完成 [生产化计划](oidc-production.md) 中的安全门禁。
+实现；正式生产前仍须完成[生产就绪清单](ops/production-readiness.md)中的安全门禁。

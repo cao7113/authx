@@ -201,6 +201,13 @@ defmodule AuthxWeb.Layouts do
               登录
             </.link>
             <.link
+              href={~p"/auth/user/github"}
+              id="nav-sign-in-github"
+              class="rounded-full px-3 py-2 text-sm font-semibold text-[#415348] transition-colors hover:text-[#173b2a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3a7053]"
+            >
+              GitHub 登录
+            </.link>
+            <.link
               href={~p"/register"}
               id="nav-register"
               class="rounded-full bg-[#1d4936] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#2f6048] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3a7053]"

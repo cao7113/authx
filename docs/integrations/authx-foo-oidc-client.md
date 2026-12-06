@@ -393,13 +393,13 @@ cd _local/authx-foo && mix precommit
 - foo 是公开客户端，只依赖 PKCE + state + nonce；不要在 foo 保存 Authx 密码或
   client secret。公开客户端的威胁模型、`client_id` 是否可被他人使用，以及
   后续增加 `client_secret_basic` / `private_key_jwt` / mTLS 的建议见
-  [OIDC 客户端认证与公开客户端威胁模型](oidc-client-authentication.md)。
+  [OAuth 2.1 / OIDC 架构与客户端管理](../oidc-client-management.md)。
 - foo 的 `(uid, strategy)` 身份记录只对应一个 issuer；若未来接入第二个 issuer，
   需改为按 issuer 区分或使用独立用户身份资源。
 - 本地默认 issuer 是 `http://localhost:4000`，生产必须使用 HTTPS 并显式配置
   `AUTHX_CLIENT_ID`、`AUTHX_ISSUER`、`AUTHX_REDIRECT_URI`。
 - Authx 端仍受预注册客户端限制，生产启用门禁见
-  [OIDC 生产化与上线计划](oidc-production.md)。
+  [运维文档 / 生产就绪清单](../ops/production-readiness.md)。
 
 ## 8. 回滚
 

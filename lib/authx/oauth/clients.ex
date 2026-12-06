@@ -101,9 +101,11 @@ defmodule Authx.Oauth.Clients do
 
   def ensure(developer_user, client_name, redirect_uris, opts \\ []) do
     {scope, opts} = Keyword.pop(opts, :scope)
+    {id, opts} = Keyword.pop(opts, :id)
     attrs = default_attrs(client_name, redirect_uris) |> put_scope(scope)
+    opts = if id, do: Keyword.put(opts, :force_client_id, id), else: opts
 
-    case find_existing(developer_user, client_name, opts) do
+    case find_existing(developer_user, client_name, id) do
       {:error, :not_found} -> register(developer_user, attrs, opts)
       {:ok, client} -> verify(client, attrs, developer_user)
       {:error, error} -> {:error, error}
@@ -113,8 +115,8 @@ defmodule Authx.Oauth.Clients do
   defp put_scope(attrs, nil), do: attrs
   defp put_scope(attrs, scope) when is_binary(scope), do: %{attrs | scope: scope}
 
-  defp find_existing(developer_user, client_name, opts) do
-    case Keyword.get(opts, :id) do
+  defp find_existing(developer_user, client_name, id) do
+    case id do
       nil ->
         fetch_by_name(developer_user, client_name)
 
@@ -158,6 +160,8 @@ defmodule Authx.Oauth.Clients do
 
   defp to_fetch_result({:ok, nil}), do: {:error, :not_found}
   defp to_fetch_result(result), do: result
+
+  defp developer_id(%Developer{id: developer_id}), do: developer_id
 
   defp developer_id(%{id: user_id}) do
     case Developer
