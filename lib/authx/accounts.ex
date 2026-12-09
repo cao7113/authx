@@ -9,6 +9,7 @@ defmodule Authx.Accounts do
     resource Authx.Accounts.User
     resource Authx.Accounts.Token
     resource Authx.Accounts.UserIdentity
+    resource Authx.Accounts.ApiKey
   end
 
   require Ash.Query

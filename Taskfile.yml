@@ -19,8 +19,7 @@ tasks:
   # demo
   demo.run: |
     cd demo
-    # AUTHX_CLIENT_ID from OauthClient.id
-    AUTHX_CLIENT_ID=01a1defe-d8bf-7311-84ca-0cfad058cc44 mix phx.server
+    AUTHX_CLIENT_ID=00000000-0000-7000-8000-000000000001 mix phx.server
 
   setup: |
     mix setup

@@ -1,5 +1,5 @@
 defmodule Authx.Oauth.Domain do
-  use Ash.Domain, otp_app: :authx, extensions: [AshAdmin.Domain]
+  use Ash.Domain, otp_app: :authx, extensions: [AshAdmin.Domain, AshJsonApi.Domain]
 
   admin do
     show? true
@@ -8,6 +8,10 @@ defmodule Authx.Oauth.Domain do
       Authx.Oauth.Resources.Client,
       Authx.Oauth.Resources.Consent
     ]
+  end
+
+  json_api do
+    error_handler {AuthxWeb.ApiErrorHandler, :handle_error, []}
   end
 
   resources do

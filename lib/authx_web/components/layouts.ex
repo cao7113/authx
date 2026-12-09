@@ -51,11 +51,9 @@ defmodule AuthxWeb.Layouts do
 
   def site_header(assigns) do
     assigns =
-      assign(
-        assigns,
-        :admin?,
-        admin?(assigns.current_user)
-      )
+      assigns
+      |> assign(:admin?, admin?(assigns.current_user))
+      |> assign(:developer?, developer?(assigns.current_user))
 
     ~H"""
     <header id="site-header" class="border-b border-[#e5e9e3] bg-[#fafbf8] text-[#18271f]">
@@ -101,6 +99,15 @@ defmodule AuthxWeb.Layouts do
                   class="block rounded-lg px-3 py-2 text-sm text-[#415348] transition-colors hover:bg-[#eff5ed]"
                 >
                   Mailbox
+                </a>
+              </div>
+              <div class="rounded-xl border border-[#dfe8db] bg-white p-1.5 shadow-lg shadow-[#1d4936]/10">
+                <a
+                  href="/api/docs"
+                  target="_blank"
+                  class="block rounded-lg px-3 py-2 text-sm text-[#415348] transition-colors hover:bg-[#eff5ed]"
+                >
+                  API Docs
                 </a>
               </div>
             </div>
@@ -176,11 +183,19 @@ defmodule AuthxWeb.Layouts do
               >
                 <div class="rounded-xl border border-[#dfe8db] bg-white p-1.5 shadow-lg shadow-[#1d4936]/10">
                   <.link
+                    :if={@developer?}
+                    href={~p"/developer"}
+                    id="nav-developer-console"
+                    class="block rounded-lg px-3 py-2 text-sm text-[#415348] transition-colors hover:bg-[#eff5ed]"
+                  >
+                    开发者控制台
+                  </.link>
+                  <.link
                     href={~p"/settings/apps"}
                     id="nav-authorized-apps"
                     class="block rounded-lg px-3 py-2 text-sm text-[#415348] transition-colors hover:bg-[#eff5ed]"
                   >
-                    已授权应用
+                    我授权的应用
                   </.link>
                   <.link
                     href={~p"/sign-out"}

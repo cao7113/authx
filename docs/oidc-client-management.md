@@ -13,9 +13,11 @@ Authx 用户可同时拥有两种角色，初期通常由同一个人承担。
 
 **评价：** 这个划分合理：身份、权限和操作入口都与职责一致，同一人使用
 也不必共享管理员权限给开发者流程。当前代码已实现 developer 角色、客户端
-归属、客户端创建/修改 action 和受限的 remote-shell 运维入口；开发者控制台、
-停用/重新启用、完整输入校验和审计展示仍待完成。首版不引入组织、多所有者、应用审核或
-开发者自助注册；以后可以按需扩展 API 和工具。
+归属、客户端创建/修改 action、独立开发者控制台、API Key 与 `/api/v1`
+管理 API；停用/重新启用、grant/response/scope 完整校验、developer 撤销
+和面向普通用户的 API Key 仍待完成。首版不引入组织、多所有者、应用审核或
+开发者自助注册；以后可以按需扩展 API 和工具。实现细节与后续计划见
+[Developer 控制台与 API Key](developer-console.md)。
 
 文中「当前」表示代码已具备的能力；「建议」和「待实现」不是已有功能。
 本地试运行不等于面向公网的正式生产。生产安全门禁另见
@@ -56,8 +58,8 @@ RefreshToken 资源。协议实现位于 `lib/authx/oauth/`，与 `Authx.Account
 - **客户端应用开发者（developer）**：开发、配置和维护接入应用的人或
   团队。目标首版以经管理员授权的现有 Authx 用户为主体，通过专用控制台
   管理自己名下的客户端；不需要再注册另一个登录账号。当前代码已实现独立
-  developer 记录和客户端归属，但尚无开发者控制台；本地开发使用
-  `mix dev.seed`，生产环境通过受限 remote-shell 运维。
+  developer 记录、客户端归属和开发者控制台；本地开发仍可用
+  `mix dev.developer`，生产环境保留受限 remote-shell 运维。
 - **客户端用户**：使用某个接入应用的人。使用 Authx 登录时，此人也是
   OIDC 的最终用户；应用可以为其建立自己的用户记录、会话和业务权限。
   客户端用户与 Authx 用户可对应同一个人，但它们属于不同系统的数据，
@@ -110,10 +112,10 @@ ID Token 供客户端验证用户身份，access token 用于访问指定资源�
 1. **目标：** 用户先使用现有 Authx 认证体系登录；管理员在后台手动授予
    其 developer 角色。该用户通过开发者控制台注册应用并成为其所有者。
    注册后立即可用，没有应用审核，也不等同于用户已同意授权。
-   **当前：** developer 角色与客户端归属已落地，注册须以当前有效 developer
-   或有 developer 权限的用户作为 actor；开发者控制台尚未实现，本地开发由
-   `mix dev.seed` 注册，生产环境在 remote shell 中用 `Authx.Ops.ensure_client/3`
-   注册（见[运维入口](ops/README.md)）。
+   **当前：** developer 角色、客户端归属与开发者控制台已落地，注册须以当前
+   有效 developer 或有 developer 权限的用户作为 actor；本地开发仍可由
+   `mix dev.developer` 注册，生产环境可在 remote shell 中用
+   `Authx.Ops.ensure_client/3` 注册（见[运维入口](ops/README.md)）。
 2. 最终用户从应用发起登录，应用带 `state`、`nonce` 和 PKCE 跳转 Authx。
    用户的 Authx 凭据提交给 Authx，而不是客户端应用。
 3. Authx 校验客户端和回调，必要时让用户登录并同意所请求的 scope；已有
@@ -133,7 +135,8 @@ ID Token 供客户端验证用户身份，access token 用于访问指定资源�
   授予现有用户 developer 资格并按 `user_id` / `email` 查询（撤销功能待停用语义明确后实现）；
   `OauthClient` 保存客户端并通过 `developer_id` 归属某个 developer，
   `OauthConsent` 按用户和客户端保存 scope。
-  `demo/` 使用独立数据库，并以 `(issuer, sub)` 关联本地身份。
+  例如 Authx Demo 客户端使用独立数据库，并以 `(issuer, sub)` 关联本地身份
+  （见 [Authx Demo](integrations/authx-demo.md)）。
 - **管理入口**：`/admin` 已挂载 Ash Admin，HTTP 入口和 LiveView 均检查
   管理员身份；`Authx.Accounts` 已向 Ash Admin 显示。生产环境没有 Mix，
   开发者授权与客户端操作在 remote shell 中通过 `Authx.Ops` 的
@@ -154,16 +157,21 @@ ID Token 供客户端验证用户身份，access token 用于访问指定资源�
   同样是「当前有效 developer 且为属主」；归属不能通过输入修改。创建和
   更新时都在资源 action 内校验安全关键项：回调 URI 必须是带 host 的
   HTTPS（或本机回环地址的 HTTP）且不含 fragment，
-  `token_endpoint_auth_method` 只允许 `none`；grant_types、response_types
-  和 scope 的限制仍待实现。
+  `token_endpoint_auth_method` 只允许 `none`；grant_types 只允许
+  `authorization_code`、response_types 只允许 `code`、scope 限定为
+  `openid` / `email` / `profile` / `mcp`；同一 developer 下客户端名称唯一。
 - **动态注册已关闭**：DCR（`/oidc/register`）与 CIMD 都已关闭，discovery
   不再发布 `registration_endpoint`，共享注册令牌机制已移除。共享令牌只能
   证明持有者被管理员告知过该凭据，无法识别是哪个开发者，不能满足归属或
-  审计要求；面向自动化的按开发者凭据尚未设计。
-- **客户端管理缺口**：创建与修改 action 已实现，但没有客户端停用/重新启用
-  action、停用状态和停用语义，也没有面向开发者的界面。`/settings/apps` 是
-  用户查看并撤销自己 consent 的页面，不是开发者客户端控制台。删除 action
-  存在但没有任何主体被授权调用，不能把物理删除当作停用。
+  审计要求。面向自动化的按开发者凭据已由绑定到 User 的 API Key 提供，
+  当前只开放给有效 developer，用于 `/api/v1` 客户端管理。
+- **客户端管理现状**：创建、修改、停用与重新启用均已实现，覆盖独立开发者
+  控制台和 `/api/v1` 管理 API。停用写入 `disabled_at`：协议读取
+  （authorize / token）将其视为未知 `client_id`，已签发 token 在过期前继续
+  有效，重新启用即恢复。`/settings/apps` 是用户查看并撤销自己 consent 的
+  页面，不是开发者客户端控制台。删除 action 存在但没有任何主体被授权调用；
+  停用是软状态，不以物理删除替代。细节见
+  [Developer 控制台与 API Key](developer-console.md)。
 
 ## 开发者与客户端需求
 
@@ -203,17 +211,18 @@ ID Token 供客户端验证用户身份，access token 用于访问指定资源�
   `developer_id` 过滤，因此开发者之间仍互不可见，普通用户和匿名访问
   只能读取客户端元数据，不能执行写操作。客户端创建不需要管理员逐个审核；
   用户对客户端数据的 consent 仍独立存在。客户端 `:update` action 已实现，
-  仅当前有效且为该客户端所有者的 developer 可调用；开发者控制台仍未实现。
+  仅当前有效且为该客户端所有者的 developer 可调用；开发者控制台已提供
+  列表、详情、创建和修改。
 - **已实现** admin 不因拥有 admin 角色而自动作为 developer 创建或管理
   客户端：注册、修改、删除仍要求当前有效的 developer 且为属主；未获
   developer 资格的 admin 不能管理客户端（读取元数据除外）。管理员是否
   需要独立的应急查看、停用或归属转移能力须另行决定并审计，不能混同于
   开发者日常操作。
 - 创建、修改和停用需在资源层执行相同的授权、归属和输入校验，覆盖
-  开发者控制台及未来 API；仅限制页面入口不足以隔离数据。创建已实现
-  归属与安全关键项校验（回调 URI、认证方式）；grant、response 和 scope
-  校验及停用/重新启用 action 待实现。修改 action 已有所有权策略，并复用
-  回调 URI和认证方式校验。
+  开发者控制台与 `/api/v1`；仅限制页面入口不足以隔离数据。创建与修改
+  已实现归属、安全关键项（回调 URI、认证方式）、grant/response/scope
+  白名单和同 developer 重名校验；停用/重新启用为独立的 `:disable` /
+  `:enable` action，复用同一所有权策略。
 - 客户端停用、重新启用、所有者停用和归属转移对新授权、未兑换授权码、
   已签发令牌、consent 及应用本地会话的影响必须先定义并测试；不能把
   删除记录或撤销开发者资格等同于所有令牌和会话立即失效。
@@ -223,15 +232,17 @@ ID Token 供客户端验证用户身份，access token 用于访问指定资源�
 - **admin 后台：** 仅 admin 可访问，统一使用 Ash Admin
   完成用户管理、developer 角色的手动授予和撤销，以及 Authx 系统管理。
   具体复用方式取决于能否安全传递真实登录身份并实施资源策略。
-- **开发者控制台：** 是首版必需的独立前端入口，不是 Ash Admin。
+- **开发者控制台：** 已实现为独立前端入口（`/developer`），不是 Ash Admin。
   仅已登录且 developer 角色有效的用户可访问；admin 若未获 developer
   角色也不能进入。普通用户和匿名用户不能进入或直接调用对应操作。
-- **控制台首版能力：** 查看自己拥有的客户端列表和详情；注册新客户端，
-  展示生成的 `client_id`、回调和允许的 scope；修改允许修改的配置；
-  停用客户端。注册即生效，不出现审核或申请进度页面。
-- 表单须对非法回调、超出支持范围的 scope、grant 和认证方式给出明确
-  错误；修改及停用应有清晰确认和结果提示。client secret 仅在机密客户端
-  支持后再设计，当前不应展示或承诺该能力。
+- **控制台当前能力：** 查看自己拥有的客户端列表和详情；注册新客户端，
+  展示生成的 `client_id`、回调和固定配置；修改客户端名称、回调地址和
+  scope；停用与重新启用客户端（详情页二次确认）；创建、查看并撤销自己的
+  API Key。注册即生效，不出现审核页面。
+- **协议语义：** 停用后 authorize/token 将客户端视为未知 `client_id`
+  （`invalid_client`）；已签发令牌在过期前继续有效，consent 保留，重新启用
+  立即恢复。重名、非法 grant/response/scope 在 Web 与 API 都返回字段级错误。
+  client secret 仅在机密客户端支持后再设计，当前不展示也不承诺该能力。
 - 控制台和后续 API/CLI 共用领域 action、可信 actor 与资源授权。页面、
   LiveView 连接和每次操作均须验证角色及所有权；撤销 developer 角色后
   已打开的控制台不能继续管理，不能仅通过隐藏菜单阻止访问。
@@ -257,7 +268,8 @@ ID Token 供客户端验证用户身份，access token 用于访问指定资源�
 
 ## 分步实施与迁移建议
 
-以下为**待实现**的方案；仅是实现顺序，不代表当前功能已存在。
+以下为实施顺序与当前状态；未完成项仍是待实现计划。详细执行计划见
+[Developer 控制台与 API Key](developer-console.md)。
 
 1. 在现有用户认证体系上设计 developer 身份和资源策略（**已完成初始落地**：
    已建立独立 `Authx.Developers.Developer` 资源，实现管理员仅限的手动
@@ -274,16 +286,16 @@ ID Token 供客户端验证用户身份，access token 用于访问指定资源�
    在回填与约束切换时暂停旧注册，或提供经过验证的受控归属写入；禁止
    产生新的无主客户端。上线前演练备份、失败处理和回滚，不盲目删除数据。
 5. 在 `OauthClient` 上提供明确的开发者 action 和资源授权，满足所属
-   客户端的列表、创建、修改和停用。列表、创建与修改已实现；在实施停用前
-   确定停用和所有者状态变更的语义，不以物理删除替代停用。
+   客户端的列表、创建、修改和停用。列表、创建、修改、停用与重新启用
+   均已实现；停用为软状态，不以物理删除替代。
 6. 将客户端名称、回调 URI、允许的 scope、grant 和认证方式的校验放在
-   所有入口共用的资源 action 或共享校验层。**部分完成**：回调 URI
-   （HTTPS 或本机回环 HTTP、无 fragment）与认证方式（仅 `none`）已在
-   `:register` action 校验；grant、response 和 scope 的校验待实现。
+   所有入口共用的资源 action 或共享校验层。**已完成**：回调 URI
+   （HTTPS 或本机回环 HTTP、无 fragment）、认证方式（仅 `none`）、
+   grant/response/scope 白名单和同 developer 重名均在资源 action 校验。
    动态注册已关闭；未来重新启用时必须复用同一校验层，不能绕过资源 action。
-7. 增加使用现有会话的独立开发者控制台，完成列表、详情、创建、修改和
-   停用流程，并对角色、所有权和操作结果实施校验；这是首版交付内容，
-   不是后期可选门户。具体停用语义须在实现前确定。
+7. 增加使用现有会话的独立开发者控制台。**已完成列表、详情、创建、修改、
+   停用/启用和 API Key 管理**；具体停用语义见
+   [Developer 控制台与 API Key](developer-console.md)。
 8. 收敛 Ash Admin 暴露的资源、action 和字段，只提供必要的 Authx 系统
    和用户角色管理操作，避免把内部授权码、令牌或不适用的注册 action
    当作管理界面。当前资源 policy 只有认证交互 bypass，不能假定管理员
@@ -314,8 +326,9 @@ ID Token 供客户端验证用户身份，access token 用于访问指定资源�
   密钥和私钥文件后才能正常签发令牌。discovery 不发布
   `registration_endpoint`，也不提供动态注册。
 - 不提供动态客户端注册：`/oidc/register` 路由与共享注册令牌机制已移除。
-  客户端由当前有效的 developer 通过 `Authx.Oauth.Clients.register/3`
-  （开发者控制台待实现）创建，归属由 actor 决定。
+  客户端由当前有效的 developer 通过开发者控制台或 `Authx.Oauth.Clients.register/3`
+  创建，归属由 actor 决定。开发者也可以用 API Key 调用 `/api/v1/clients`
+  管理自己的客户端。
 - 创建时校验回调 URI 与认证方式：回调必须是带 host 的 HTTPS，或
   `localhost` / `127.0.0.1` / `::1` 的 HTTP，且不允许 fragment；
   `token_endpoint_auth_method` 只允许 `none`。grant_types、response_types
@@ -401,23 +414,20 @@ OpenID Connect Core §9。
 ## 当前本地开发使用
 
 本地开发使用现有开发数据库、用户和开发者身份，不需要注册令牌。首次
-准备（创建数据库、种子用户、给开发管理员授予 developer，并注册本地
-demo 客户端）：
+准备（创建数据库、初始化管理员并注册 `config/dev.exs` 中配置的本地
+OIDC 客户端）：
 
 ```sh
 mix dev.setup
 ```
 
-`mix dev.seed` 注册的 demo 客户端由 `config/dev.exs` 的 `:demo_client_app`
-配置：id 固定为 `00000000-0000-7000-8000-000000000001`，默认回调为
-`http://localhost:4001/auth/user/authx/callback`，可用
-`AUTHX_DEMO_CALLBACK` 覆盖。同一任务还会注册 `:foo_client_app` 配置的本地
-foo 客户端（id `00000000-0000-7000-8000-000000000002`，默认回调
-`http://localhost:4002/auth/user/authx/callback`，可用
-`AUTHX_FOO_CALLBACK` 覆盖），接入步骤见
-[Authx Foo 接入 Authx OIDC](integrations/authx-foo-oidc-client.md)。重复执行会复用这些
-客户端并校验配置一致；若存在不同 id 的同名客户端或配置不一致，任务会
-报错要求先检查或删除。
+`mix dev.developer` 会根据 `config/dev.exs` 的 `:client_apps` 配置创建或校验
+本地 OIDC 客户端。Authx Demo 客户端的 id 为
+`00000000-0000-7000-8000-000000000001`，默认回调为
+`http://localhost:4001/auth/user/authx/callback`，可用 `AUTHX_DEMO_CALLBACK`
+覆盖。重复执行会复用客户端并校验配置一致；若客户端配置不一致，任务会
+报错要求先检查或删除。Demo 接入步骤见
+[Authx Demo](integrations/authx-demo.md)。
 
 启动服务（开发环境已默认开启本地 OIDC 端点）：
 
@@ -430,13 +440,15 @@ mix phx.server
 本机可访问的代理。不要将开发默认账号或密钥暴露到公网。
 
 固定的 `client_id` 可直接用于发起 authorization code + S256 PKCE 流程。
-客户端登录示例见 [OIDC client demo](integrations/client-demo.md)；客户端认证方式
-与公开客户端威胁模型见上文；
+客户端登录流程见 [OIDC 客户端登录流程](integrations/oidc-client-flow.md)；
+客户端认证方式与公开客户端威胁模型见上文；
 浏览器插件的登录与 API 授权模型见
 [浏览器插件接入 Authx OIDC](integrations/browser-extension-oidc.md)。
 
 ## 后续工作
 
-先确认待定的生命周期和管理员应急操作边界，再按上面的顺序落实 developer
-角色、客户端归属、管理员手动授权及独立开发者控制台。API/CLI 后续按需
-实现；正式生产前仍须完成[生产就绪清单](ops/production-readiness.md)中的安全门禁。
+developer 角色、客户端归属、管理员手动授权、独立开发者控制台以及 API Key /
+管理 API 已落地。剩余优先级为：客户端停用/启用与配置白名单校验、管理员侧
+developer 撤销、限流与 Swagger 暴露控制；执行计划见
+[Developer 控制台与 API Key](developer-console.md)。正式生产前仍须完成
+[生产就绪清单](ops/production-readiness.md)中的安全门禁。

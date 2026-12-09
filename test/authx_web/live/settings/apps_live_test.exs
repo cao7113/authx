@@ -83,8 +83,8 @@ defmodule AuthxWeb.Settings.AppsLiveTest do
 
     assert {:ok, []} = Ash.read(Consent, authorize?: false)
 
-    assert {:ok, [event]} = Ash.read(Event, authorize?: false)
-    assert event.event == "consent.revoked"
+    assert {:ok, events} = Ash.read(Event, authorize?: false)
+    assert [event] = Enum.filter(events, &(&1.event == "consent.revoked"))
     assert event.actor_user_id == user.id
     assert event.metadata["client_name"] == "Demo App"
   end

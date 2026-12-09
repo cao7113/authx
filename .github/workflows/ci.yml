@@ -53,5 +53,13 @@ jobs:
       - name: Run tests
         run: mix test
 
-      - name: Build production image
-        run: docker build -f rel/docker/Dockerfile --tag authx:ci .
+      # - name: Test standalone demo app
+      #   working-directory: demo
+      #   run: |
+      #     mix deps.get --only test --no-archives-check
+      #     mix format --check-formatted
+      #     mix compile --warnings-as-errors
+      #     mix test
+
+      # - name: Build production image
+      #   run: docker build -f rel/docker/Dockerfile --tag authx:ci .

@@ -89,6 +89,7 @@ defmodule AuthxWeb do
 
       # Authentication helpers available directly in HEEx templates
       import AuthxWeb.Auth.AdminHelper
+      import AuthxWeb.Auth.DeveloperHelper
 
       # Common modules used in templates
       alias Phoenix.LiveView.JS

@@ -311,9 +311,11 @@ redirect URI。
 
 当前注册入口：
 
-- 本地开发：`mix dev.seed` 配置的固定客户端，或开发者控制台（待实现）；
-- 生产：由 developer 身份创建并归属某个 developer（见
-  [OIDC 客户端管理](../oidc-client-management.md)）。
+- 本地开发：`mix dev.developer` 根据 `config/dev.exs` 配置注册的固定客户端，
+  或开发者控制台 `/developer/clients`；
+- 生产：由 developer 身份在开发者控制台创建并归属该 developer，或通过
+  该 developer 的 API Key 调用 `/api/v1/clients`（见
+  [Developer 控制台与 API Key](../developer-console.md)）。
 
 注意：回调必须是 HTTPS 且有 host、无 fragment（loopback HTTP 仅用于本地
 开发）；`chromiumapp.org` / `extensions.allizom.org` 的 HTTPS 地址满足规则。
@@ -410,7 +412,7 @@ redirect URI。
 - RFC 8707：Resource Indicators（audience 绑定）
 - RFC 9068：JWT Profile for OAuth 2.0 Access Tokens
 - OpenID Connect Core 1.0：ID Token 校验、nonce
-- Authx 文档：[OIDC client demo](client-demo.md)、
+- Authx 文档：[OIDC 客户端登录流程](oidc-client-flow.md)、
   [OIDC 客户端管理](../oidc-client-management.md)、
   [OAuth 2.1 / OIDC 架构与客户端管理](../oidc-client-management.md)、
   [运维文档 / 生产就绪清单](../ops/production-readiness.md)

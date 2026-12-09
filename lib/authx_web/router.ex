@@ -23,6 +23,16 @@ defmodule AuthxWeb.Router do
     plug :set_actor, :user
   end
 
+  pipeline :api_key do
+    plug AshAuthentication.Strategy.ApiKey.Plug,
+      resource: Authx.Accounts.User,
+      source: :header,
+      required?: false
+
+    plug AuthxWeb.Auth.TouchApiKeyPlug
+    plug AuthxWeb.Auth.RequireApiKeyPlug, public_paths: ["/open_api"]
+  end
+
   pipeline :admin do
     plug AuthxWeb.Auth.RequireAdminPlug
   end
@@ -95,6 +105,19 @@ defmodule AuthxWeb.Router do
       #
       # If an authenticated user must *not* be present:
       # on_mount {AuthxWeb.Auth.LiveUserAuth, :live_no_user}
+    end
+  end
+
+  scope "/developer", AuthxWeb.Developer do
+    pipe_through :browser
+
+    ash_authentication_live_session :developer_routes,
+      on_mount: [{AuthxWeb.Auth.LiveDeveloperAuth, :developer_required}] do
+      live "/", ClientsLive, :index
+      live "/clients", ClientsLive, :index
+      live "/clients/new", ClientNewLive, :new
+      live "/clients/:id", ClientLive, :show
+      live "/api-keys", ApiKeysLive, :index
     end
   end
 
@@ -187,6 +210,17 @@ defmodule AuthxWeb.Router do
         {AuthxWeb.Auth.LiveAdminAuth, :ash_admin}
       ],
       session: [{AshAuthentication.Phoenix.LiveSession, :generate_session, [nil, []]}]
+  end
+
+  # OpenAPI docs and the JSON:API used by developer API keys.
+  forward "/api/docs",
+          OpenApiSpex.Plug.SwaggerUI,
+          path: "/api/v1/open_api",
+          default_model_expand_depth: 4
+
+  scope "/api/v1" do
+    pipe_through :api_key
+    forward "/", AuthxWeb.ApiRouter
   end
 
   defp reject_incomplete_oidc_discovery(%{path_info: ["oauth", "openid-configuration"]} = conn, _) do

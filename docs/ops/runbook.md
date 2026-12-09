@@ -15,9 +15,10 @@
 | GitHub Actions CI | PR、main 更新和 tag 发布前验证 | `.github/workflows/ci.yml` |
 | Fly.io | 独立的外网正式生产 | `rel/flyio/fly.toml`、Fly secrets、GitHub `production` environment |
 
-开发环境默认访问 <http://localhost:4000>，使用 `authx_dev` 和开发 seed；运行
-`mix dev.seed` 会重置本地演示账号密码。测试环境使用 `authx_test` 和测试邮件
-adapter，不启动 Web server，运行前需要本机 PostgreSQL。
+开发环境默认访问 <http://localhost:4000>，使用 `authx_dev`；首次准备运行
+`mix dev.setup`，已有数据库时可用 `mix dev.developer` 注册或校验开发 OIDC 客户端。
+测试环境使用 `authx_test` 和测试邮件 adapter，不启动 Web server，运行前需要
+本机 PostgreSQL。
 
 ## Docker Compose 冒烟验证
 
@@ -104,7 +105,8 @@ PHX_SERVER=true bin/authx start
 
 仓库还提供 `rel/overlays/bin/migrate` 与 `bin/server` 辅助脚本；只有确认它们
 已包含在实际构建产物中，才使用 `bin/migrate` / `bin/server`。不要假定应用启动
-会自动完成安全的数据库迁移，也不要在生产 release 中运行 `mix dev.seed`。
+会自动完成安全的数据库迁移，也不要在生产 release 中运行开发环境的
+`mix dev.*` 任务。
 
 本地生产服务必须通过可信代理访问；`config/runtime.exs` 的全接口绑定不代表
 只允许本机访问。通过真实客户端网络验证 HTTPS、discovery、JWKS、PKCE 登录和

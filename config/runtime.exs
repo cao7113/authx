@@ -1,9 +1,24 @@
 import Config
 
+config :authx, :runtime_env, config_env()
+
 config :authx,
   github_client_id: System.get_env("GITHUB_CLIENT_ID"),
   github_client_secret: System.get_env("GITHUB_CLIENT_SECRET"),
   github_redirect_uri: System.get_env("GITHUB_REDIRECT_URI")
+
+# Deterministically derived API key for local development and self-hosted
+# deployments. See `Authx.ApiKeys.Fixed`; unset values fall back to defaults.
+config :authx,
+       :fixed_api_key,
+       Enum.reject(
+         [
+           id: System.get_env("AUTHX_FIXED_API_KEY_ID"),
+           seed: System.get_env("AUTHX_FIXED_API_KEY_SEED"),
+           name: System.get_env("AUTHX_FIXED_API_KEY_NAME")
+         ],
+         fn {_key, value} -> is_nil(value) end
+       )
 
 # config/runtime.exs is executed for all environments, including
 # during releases. It is executed after compilation and before the

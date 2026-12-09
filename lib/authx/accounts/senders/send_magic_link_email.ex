@@ -1,4 +1,4 @@
-defmodule Authx.Accounts.User.Senders.SendMagicLinkEmail do
+defmodule Authx.Accounts.Senders.SendMagicLinkEmail do
   @moduledoc """
   Sends a magic link email
   """

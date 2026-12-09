@@ -172,7 +172,7 @@ defmodule AuthxWeb.AuthController do
              domain: Authx.Accounts
            ),
          :ok <-
-           Authx.Accounts.User.Senders.SendNewUserConfirmationEmail.send(
+           Authx.Accounts.Senders.SendNewUserConfirmationEmail.send(
              user,
              token,
              []

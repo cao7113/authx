@@ -1,4 +1,4 @@
-defmodule Authx.Accounts.User.Senders.SendPasswordResetEmail do
+defmodule Authx.Accounts.Senders.SendPasswordResetEmail do
   @moduledoc """
   Sends a password reset email
   """

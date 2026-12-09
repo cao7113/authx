@@ -1,4 +1,4 @@
-defmodule Authx.Accounts.User.Senders.SendNewUserConfirmationEmail do
+defmodule Authx.Accounts.Senders.SendNewUserConfirmationEmail do
   @moduledoc """
   Sends an email for a new user to confirm their email address.
   """

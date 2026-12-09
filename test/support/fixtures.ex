@@ -65,6 +65,20 @@ defmodule Authx.Fixtures do
     developer_user
   end
 
+  @doc """
+  Creates an active developer and returns `{user, developer}`.
+
+  The user is the actor used by Web/API sessions; the developer record is the
+  actor used by some existing domain tests.
+  """
+  def create_developer_account(email \\ @developer_email) do
+    developer = create_developer_user(email)
+
+    {:ok, user} = Authx.Accounts.fetch_user_by_ref(email)
+
+    {user, developer}
+  end
+
   @doc "Registers a client owned by `developer`, with test defaults."
   def register_client(developer, attrs \\ %{}) do
     {:ok, client} = Clients.register(developer, Map.merge(@client_attrs, attrs))

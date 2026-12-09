@@ -29,7 +29,7 @@ defmodule Authx.Accounts.User do
         require_interaction? true
         confirmed_at_field :confirmed_at
         auto_confirm_actions [:sign_in_with_magic_link, :reset_password_with_token]
-        sender Authx.Accounts.User.Senders.SendNewUserConfirmationEmail
+        sender Authx.Accounts.Senders.SendNewUserConfirmationEmail
       end
     end
 
@@ -50,7 +50,7 @@ defmodule Authx.Accounts.User do
         require_confirmed_with :confirmed_at
 
         resettable do
-          sender Authx.Accounts.User.Senders.SendPasswordResetEmail
+          sender Authx.Accounts.Senders.SendPasswordResetEmail
           # these configurations will be the default in a future release
           password_reset_action_name :reset_password_with_token
           request_password_reset_action_name :request_password_reset_token
@@ -64,7 +64,7 @@ defmodule Authx.Accounts.User do
         registration_enabled? true
         require_interaction? true
 
-        sender Authx.Accounts.User.Senders.SendMagicLinkEmail
+        sender Authx.Accounts.Senders.SendMagicLinkEmail
       end
 
       github :github do
@@ -72,6 +72,11 @@ defmodule Authx.Accounts.User do
         client_secret Authx.Secrets
         redirect_uri Authx.Secrets
         identity_resource Authx.Accounts.UserIdentity
+      end
+
+      api_key :api_key do
+        api_key_relationship :valid_api_keys
+        api_key_hash_attribute :api_key_hash
       end
     end
   end
@@ -322,6 +327,11 @@ defmodule Authx.Accounts.User do
                end
              end)
     end
+
+    read :sign_in_with_api_key do
+      argument :api_key, :string, allow_nil?: false, sensitive?: true
+      prepare AshAuthentication.Strategy.ApiKey.SignInPreparation
+    end
   end
 
   policies do
@@ -359,6 +369,10 @@ defmodule Authx.Accounts.User do
 
   relationships do
     has_one :developer, Authx.Developers.Developer
+
+    has_many :valid_api_keys, Authx.Accounts.ApiKey do
+      filter expr(valid)
+    end
 
     # has_one :admin, Authx.Admins.Admin do
     #   destination_attribute :user_id

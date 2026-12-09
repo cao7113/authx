@@ -19,7 +19,7 @@ mix phx.server
 
 - [文档总览](docs/_overview.md)：架构、OIDC、客户端接入专题索引。
 - [运维入口](docs/ops/README.md)：环境与发布、管理员、developer、OIDC 上线门禁和签名密钥。
-- [集成文档](docs/integrations/README.md)：Authx Foo、GitHub 和客户端接入专题。
+- [集成文档](docs/integrations/README.md)：Authx Demo、GitHub 和客户端接入专题。
 
 外网正式生产发布前请先阅读生产就绪清单。本地生产环境已就绪不代表可以直接将
 服务暴露到互联网；Dockerfile、CI 通过或存在 Fly.io 配置也不代表外网生产已上线。

@@ -52,7 +52,9 @@ defmodule Authx.MixProject do
       {:ash_oban, "~> 0.10"},
       {:ash_admin, "~> 1.0"},
       {:ash_authentication_phoenix, "~> 3.0.0-rc.12"},
-      {:ash_authentication, "~> 5.0.0-rc.16"},
+      {:ash_authentication, "~> 5.0.0-rc.19"},
+      {:ash_json_api, "~> 1.0"},
+      {:open_api_spex, "~> 3.16"},
       {:ash_postgres, "~> 2.0"},
       {:ash_phoenix, "~> 2.0"},
       {:ash, "~> 3.0"},
@@ -101,7 +103,8 @@ defmodule Authx.MixProject do
   # See the documentation for `Mix` for more info on aliases.
   defp aliases do
     [
-      "dev.setup": ["ecto.setup", "dev.admin", "dev.oauth"],
+      "dev.seed": ["dev.admin", "dev.developer"],
+      "dev.setup": ["ecto.setup", "dev.seed"],
       "dev.reset": ["ecto.drop --force-drop", "dev.setup"],
       setup: ["deps.get", "ash.setup", "assets.setup", "assets.build", "run priv/repo/seeds.exs"],
       "ecto.setup": ["ecto.create", "ecto.migrate", "run priv/repo/seeds.exs"],

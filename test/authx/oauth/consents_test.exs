@@ -69,7 +69,7 @@ defmodule Authx.Oauth.ConsentsTest do
       assert [] = Consents.list_for_user(user)
       assert {:error, :not_found} = Consents.fetch_for_user(user, consent.id)
 
-      assert [event] = audit_events()
+      assert [event] = audit_events("consent.revoked")
       assert event.event == "consent.revoked"
       assert event.actor_user_id == user.id
       assert event.subject_user_id == user.id
@@ -87,7 +87,7 @@ defmodule Authx.Oauth.ConsentsTest do
       assert {:ok, _revoked} = Consents.revoke(user, consent)
       assert {:error, :not_found} = Consents.revoke(user, consent)
 
-      assert [_one] = audit_events()
+      assert [_one] = audit_events("consent.revoked")
     end
 
     test "only the owning user can revoke at the resource layer", %{client: client, user: user} do
@@ -116,8 +116,9 @@ defmodule Authx.Oauth.ConsentsTest do
     end
   end
 
-  defp audit_events do
+  defp audit_events(event_name) do
     Event
+    |> Ash.Query.filter(event == ^event_name)
     |> Ash.Query.sort(inserted_at: :asc)
     |> Ash.read!(authorize?: false)
   end

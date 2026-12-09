@@ -54,5 +54,6 @@ erl_crash.dump
 /docs
 /.github
 /Taskfile.yml
+/demo/
 /rel/docker
 /rel/flyio

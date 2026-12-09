@@ -7,44 +7,7 @@ config(:authx,
   oauth2_issuer_url: "http://localhost:4000",
   oauth2_resource_url: "http://localhost:4000",
   oidc_resource_url: "http://localhost:4000/oidc/userinfo",
-  oauth2_signing_secret: "+03spc1udOzieUC9y+jYDArKvwz+G4Zha/4YYZocQIw",
-  client_apps: [
-    %{
-      client_id: "00000000-0000-7000-8000-000000000001",
-      client_name: "Authx local OIDC demo",
-      redirect_uri: "http://localhost:4001/auth/user/authx/callback"
-    },
-    %{
-      client_id: "00000000-0000-7000-8000-000000000002",
-      client_name: "Authx Foo local OIDC client",
-      redirect_uri: "http://localhost:4002/auth/user/authx/callback",
-      callback_env: "AUTHX_FOO_CALLBACK"
-    },
-    %{
-      client_id: "00000000-0000-7000-8000-000000000003",
-      client_name: "Eim local OIDC client",
-      redirect_uri: "http://localhost:4003/auth/user/authx/callback",
-      callback_env: "AUTHX_EIM_CALLBACK"
-    },
-    %{
-      client_id: "00000000-0000-7000-8000-000000000004",
-      client_name: "Eim browser extension OIDC client",
-      redirect_uris: ["https://mkbjhjbecifpejjljcjbadocpfiepoen.chromiumapp.org/"],
-      callback_env: "AUTHX_EIM_EXTENSION_CALLBACK"
-    },
-    %{
-      client_id: "00000000-0000-7000-8000-000000000005",
-      client_name: "Slink local OIDC client",
-      redirect_uri: "http://localhost:4004/auth/user/authx/callback",
-      callback_env: "AUTHX_SLINK_CALLBACK"
-    },
-    %{
-      client_id: "00000000-0000-7000-8000-000000000006",
-      client_name: "Slink browser extension OIDC client",
-      redirect_uris: ["https://oighpghbpdkkfkilbhkmiladpiohklae.chromiumapp.org/"],
-      callback_env: "AUTHX_SLINK_EXTENSION_CALLBACK"
-    }
-  ]
+  oauth2_signing_secret: "+03spc1udOzieUC9y+jYDArKvwz+G4Zha/4YYZocQIw"
 )
 
 config :authx, :min_password_length, 3

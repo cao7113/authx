@@ -26,7 +26,7 @@ defmodule AuthxWeb.OidcRoutesTest do
       })
       |> Ash.create!(authorize?: false)
 
-    %{client: client, user: user}
+    %{client: client, user: user, developer: developer}
   end
 
   test "discovery publishes a public verification key and real endpoints" do
@@ -87,6 +87,64 @@ defmodule AuthxWeb.OidcRoutesTest do
              build_conn() |> post("/oidc/token", params) |> json_response(400)
 
     assert build_conn() |> get("/oidc/userinfo") |> response(401)
+  end
+
+  test "a disabled client is rejected and re-enabling restores authorization", %{
+    client: client,
+    user: user,
+    developer: developer
+  } do
+    assert {:ok, disabled} = Authx.Oauth.Clients.disable(developer, client)
+
+    rejected =
+      build_conn()
+      |> init_test_session(%{})
+      |> AshAuthentication.Plug.Helpers.store_in_session(user)
+      |> get("/oidc/authorize", authorization_params(client, "openid email", "nonce-disabled"))
+
+    assert %{"error" => _} = json_response(rejected, 400)
+
+    assert {:ok, _enabled} = Authx.Oauth.Clients.enable(developer, disabled)
+    code = authorize(client, user, "openid email", "nonce-enabled")
+
+    assert %{"access_token" => _} =
+             build_conn() |> post("/oidc/token", token_params(client, code)) |> json_response(200)
+  end
+
+  test "token exchange for a code issued before disabling is rejected", %{
+    client: client,
+    user: user,
+    developer: developer
+  } do
+    code = authorize(client, user, "openid email", "nonce-old-code")
+    assert {:ok, _disabled} = Authx.Oauth.Clients.disable(developer, client)
+
+    response =
+      build_conn() |> post("/oidc/token", token_params(client, code)) |> json_response(400)
+
+    refute Map.has_key?(response, "access_token")
+    assert response["error"] in ["invalid_client", "invalid_grant", "invalid_request"]
+  end
+
+  test "disabling a client does not invalidate an already issued token", %{
+    client: client,
+    user: user,
+    developer: developer
+  } do
+    code = authorize(client, user, "openid email", "nonce-issued")
+
+    %{"access_token" => access_token} =
+      build_conn() |> post("/oidc/token", token_params(client, code)) |> json_response(200)
+
+    assert {:ok, _disabled} = Authx.Oauth.Clients.disable(developer, client)
+
+    info =
+      build_conn()
+      |> put_req_header("authorization", "Bearer " <> access_token)
+      |> get("/oidc/userinfo")
+      |> json_response(200)
+
+    assert info["sub"] == user.id
   end
 
   test "email is not disclosed without the email scope", %{client: client, user: user} do

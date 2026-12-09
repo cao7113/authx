@@ -8,6 +8,8 @@ defmodule Authx.Oauth.Clients do
 
   require Ash.Query
 
+  alias Authx.Accounts.User
+  alias Authx.Audit
   alias Authx.Developers.Developer
   alias Authx.Oauth.Resources.Client
 
@@ -31,13 +33,18 @@ defmodule Authx.Oauth.Clients do
   end
 
   def register(developer_user, attrs, opts \\ []) do
-    {client_id, opts} = Keyword.pop(opts, :force_client_id)
     opts = Keyword.put(opts, :actor, developer_user)
 
     Client
-    |> Ash.Changeset.for_create(:register, attrs, opts)
-    |> force_id(client_id)
-    |> Ash.create(opts)
+    |> Ash.transact(fn ->
+      Client
+      |> Ash.Changeset.for_create(:register, attrs, opts)
+      |> Ash.create(opts)
+      |> case do
+        {:ok, client} -> audit(client, "client.registered", developer_user)
+        error -> error
+      end
+    end)
   end
 
   @doc """
@@ -47,9 +54,46 @@ defmodule Authx.Oauth.Clients do
   accepted as input.
   """
   def update(developer, %Client{} = client, attrs) do
-    client
-    |> Ash.Changeset.for_update(:update, attrs, actor: developer)
-    |> Ash.update(actor: developer)
+    Client
+    |> Ash.transact(fn ->
+      client
+      |> Ash.Changeset.for_update(:update, attrs, actor: developer)
+      |> Ash.update(actor: developer)
+      |> case do
+        {:ok, updated} -> audit(updated, "client.updated", developer)
+        error -> error
+      end
+    end)
+  end
+
+  @doc """
+  Disables a client owned by `developer`.
+
+  New authorization and token requests for the client are rejected with
+  `invalid_client`; already issued tokens stay valid until they expire.
+  """
+  def disable(developer, %Client{} = client) do
+    set_disabled(developer, client, :disable, "client.disabled")
+  end
+
+  @doc """
+  Re-enables a disabled client owned by `developer`.
+  """
+  def enable(developer, %Client{} = client) do
+    set_disabled(developer, client, :enable, "client.enabled")
+  end
+
+  defp set_disabled(developer, %Client{} = client, action, event) do
+    Client
+    |> Ash.transact(fn ->
+      client
+      |> Ash.Changeset.for_update(action, %{}, actor: developer)
+      |> Ash.update(actor: developer)
+      |> case do
+        {:ok, updated} -> audit(updated, event, developer)
+        error -> error
+      end
+    end)
   end
 
   @doc """
@@ -101,11 +145,9 @@ defmodule Authx.Oauth.Clients do
 
   def ensure(developer_user, client_name, redirect_uris, opts \\ []) do
     {scope, opts} = Keyword.pop(opts, :scope)
-    {id, opts} = Keyword.pop(opts, :id)
     attrs = default_attrs(client_name, redirect_uris) |> put_scope(scope)
-    opts = if id, do: Keyword.put(opts, :force_client_id, id), else: opts
 
-    case find_existing(developer_user, client_name, id) do
+    case fetch_by_name(developer_user, client_name) do
       {:error, :not_found} -> register(developer_user, attrs, opts)
       {:ok, client} -> verify(client, attrs, developer_user)
       {:error, error} -> {:error, error}
@@ -114,28 +156,6 @@ defmodule Authx.Oauth.Clients do
 
   defp put_scope(attrs, nil), do: attrs
   defp put_scope(attrs, scope) when is_binary(scope), do: %{attrs | scope: scope}
-
-  defp find_existing(developer_user, client_name, id) do
-    case id do
-      nil ->
-        fetch_by_name(developer_user, client_name)
-
-      id when is_binary(id) ->
-        case fetch_by_id(developer_user, id) do
-          {:error, :not_found} -> fetch_by_name(developer_user, client_name)
-          result -> result
-        end
-    end
-  end
-
-  defp force_id(changeset, nil), do: changeset
-
-  defp force_id(changeset, id) when is_binary(id) do
-    case Ecto.UUID.cast(id) do
-      {:ok, uuid} -> Ash.Changeset.force_change_attribute(changeset, :id, uuid)
-      :error -> raise ArgumentError, "client id must be a valid UUID, got: #{inspect(id)}"
-    end
-  end
 
   defp verify(client, attrs, developer) do
     expected = Map.put(attrs, :developer_id, developer_id(developer))
@@ -160,6 +180,26 @@ defmodule Authx.Oauth.Clients do
 
   defp to_fetch_result({:ok, nil}), do: {:error, :not_found}
   defp to_fetch_result(result), do: result
+
+  defp audit(client, event, actor) do
+    attrs = %{
+      event: event,
+      actor_user_id: actor_user_id(actor),
+      subject_user_id: actor_user_id(actor),
+      target_type: "oauth_client",
+      target_id: client.id,
+      metadata: %{"client_name" => client.client_name}
+    }
+
+    case Audit.record(attrs) do
+      {:ok, _event} -> client
+      {:error, error} -> {:error, error}
+    end
+  end
+
+  defp actor_user_id(%User{id: id}), do: id
+  defp actor_user_id(%Developer{user_id: id}), do: id
+  defp actor_user_id(_), do: nil
 
   defp developer_id(%Developer{id: developer_id}), do: developer_id
 
