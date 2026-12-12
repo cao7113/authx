@@ -13,7 +13,7 @@ defmodule Mix.Tasks.Dev.Admin do
       Mix.raise("mix dev.admin can only be run in the dev environment")
     end
 
-    dev_password = Application.get_env(:authx, :dev_password, "password")
+    dev_password = Application.get_env(:authx, :dev_password, "password123456")
 
     Admins.master_email()
     |> Ops.ensure_new_admin_user(dev_password)

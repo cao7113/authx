@@ -1,14 +1,8 @@
 import Config
 
-config(:authx,
+config :authx,
   master_email: "admin@l.h",
-  dev_password: "password123456",
-  # Oauth clients
-  oauth2_issuer_url: "http://localhost:4000",
-  oauth2_resource_url: "http://localhost:4000",
-  oidc_resource_url: "http://localhost:4000/oidc/userinfo",
-  oauth2_signing_secret: "+03spc1udOzieUC9y+jYDArKvwz+G4Zha/4YYZocQIw"
-)
+  dev_password: "password123456"
 
 config :authx, :min_password_length, 3
 

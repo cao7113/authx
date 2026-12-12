@@ -13,8 +13,6 @@ defmodule Authx.Oauth.Clients do
   alias Authx.Developers.Developer
   alias Authx.Oauth.Resources.Client
 
-  @list_attributes [:redirect_uris, :grant_types, :response_types]
-
   @doc """
   Returns the default registration attributes for a public OIDC client.
 
@@ -143,41 +141,6 @@ defmodule Authx.Oauth.Clients do
     |> Ash.read!(actor: developer_user)
   end
 
-  def ensure(developer_user, client_name, redirect_uris, opts \\ []) do
-    {scope, opts} = Keyword.pop(opts, :scope)
-    attrs = default_attrs(client_name, redirect_uris) |> put_scope(scope)
-
-    case fetch_by_name(developer_user, client_name) do
-      {:error, :not_found} -> register(developer_user, attrs, opts)
-      {:ok, client} -> verify(client, attrs, developer_user)
-      {:error, error} -> {:error, error}
-    end
-  end
-
-  defp put_scope(attrs, nil), do: attrs
-  defp put_scope(attrs, scope) when is_binary(scope), do: %{attrs | scope: scope}
-
-  defp verify(client, attrs, developer) do
-    expected = Map.put(attrs, :developer_id, developer_id(developer))
-    actual = Map.take(client, Map.keys(expected))
-
-    if equivalent?(actual, expected) do
-      {:ok, client}
-    else
-      {:error, {:client_mismatch, %{client_id: client.id, expected: expected, actual: actual}}}
-    end
-  end
-
-  defp equivalent?(actual, expected) do
-    Enum.all?(expected, fn {key, value} ->
-      if key in @list_attributes do
-        sort_list(Map.get(actual, key)) == sort_list(value)
-      else
-        Map.get(actual, key) == value
-      end
-    end)
-  end
-
   defp to_fetch_result({:ok, nil}), do: {:error, :not_found}
   defp to_fetch_result(result), do: result
 
@@ -211,7 +174,4 @@ defmodule Authx.Oauth.Clients do
       _ -> nil
     end
   end
-
-  defp sort_list(value) when is_list(value), do: Enum.sort(value)
-  defp sort_list(value), do: value
 end

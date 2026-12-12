@@ -20,8 +20,8 @@ defmodule Mix.Tasks.Dev.Developer do
     Mix.shell().info("""
     ## #{admin_user.email}(developer) is ready.
 
-    Fixed developer API key (id=#{api_key.id}, name=#{inspect(api_key.name)}):
-      AUTHX_API_KEY=#{plaintext_api_key}
+    Fixed developer API key (id = #{api_key.id}, name = #{inspect(api_key.name)}):
+      AUTHX_API_KEY = #{plaintext_api_key}
 
     Use it as `Authorization: Bearer $AUTHX_API_KEY` against /api/v1.
     """)

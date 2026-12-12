@@ -8,7 +8,7 @@ defmodule Authx.Oauth.ClientsTest do
   alias Authx.Audit.Event
   alias Authx.Developers.Developer
   alias Authx.Oauth.Clients
-  alias Authx.Oauth.Oidc.Server, as: OidcServer
+  alias Authx.Oauth.Server, as: OidcServer
   alias Authx.Oauth.Resources.Client
 
   describe "client ownership" do
@@ -71,31 +71,6 @@ defmodule Authx.Oauth.ClientsTest do
 
       assert Clients.default_attrs("One URI", redirect_uri()).redirect_uris ==
                [redirect_uri()]
-    end
-
-    test "ensure/3 creates the client when absent and is repeatable" do
-      developer = create_developer_user("provision@example.com")
-
-      assert {:ok, client} = Clients.ensure(developer, "Provisioned", redirect_uri())
-      assert client.developer_id == developer.id
-
-      assert {:ok, again} = Clients.ensure(developer, "Provisioned", redirect_uri())
-      assert again.id == client.id
-      assert [_] = Clients.list(developer)
-    end
-
-    test "ensure/3 returns a conflict instead of overwriting settings" do
-      developer = create_developer_user("conflict@example.com")
-
-      assert {:ok, client} = Clients.ensure(developer, "Conflicting", redirect_uri())
-
-      assert {:error, {:client_mismatch, %{client_id: client_id}}} =
-               Clients.ensure(developer, "Conflicting", ["http://localhost:4001/other/callback"])
-
-      assert client_id == client.id
-
-      assert {:ok, reloaded} = Clients.fetch_by_name(developer, "Conflicting")
-      assert reloaded.redirect_uris == [redirect_uri()]
     end
 
     test "fetch_by_name/2 scopes the lookup to the acting developer" do

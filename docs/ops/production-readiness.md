@@ -44,14 +44,14 @@
 
 当前需要特别注意：
 
-- OAuth2/OIDC 路由始终挂载；正式部署必须显式提供 `AUTHX_ISSUER`、
+- OAuth2/OIDC 路由始终挂载；正式部署必须显式提供 `AUTHX_ISSUER_URL`、
   `AUTHX_OAUTH_SIGNING_SECRET`、`AUTHX_OIDC_PRIVATE_KEY_FILE`、
   `DATABASE_URL`、`SECRET_KEY_BASE` 和 `TOKEN_SIGNING_SECRET`。对外开放前
   仍须完成本文的上线门禁。
 - dev/test 的 ID Token RSA 密钥在进程启动时临时生成；prod 从
   `AUTHX_OIDC_PRIVATE_KEY_FILE` 加载固定密钥，但尚无密钥轮换。OIDC access
   token 使用独立对称签名密钥，不由 JWKS 验证。
-- prod 的 `AUTHX_ISSUER` 是必填项；`https://authx.s` 是本地生产候选值，
+- prod 的 `AUTHX_ISSUER_URL` 是必填项；`https://authx.s` 是本地生产候选值，
   不是程序默认值。正式生产的 issuer、资源地址及密钥管理仍须单独设计。
 - 当前 discovery 只公布 `authorization_code`，未公布 refresh grant；虽然
   refresh token 资源已定义并连接到 server 配置，仍需实现/验证 token endpoint

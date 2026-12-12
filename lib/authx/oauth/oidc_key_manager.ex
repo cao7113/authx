@@ -1,6 +1,17 @@
-defmodule Authx.Oauth.Oidc.Keys do
+defmodule Authx.Oauth.OidcKeyManager do
   @moduledoc """
   Manages RS256 signing keys and public key distribution for OIDC tokens.
+
+  ## Future Optimization Notes
+  1. **Replace `GenServer.call` with `:persistent_term`**:
+     Keys are read-only after startup. Currently `public_key/0` and `sign/1`
+     serialize through a single `GenServer` process; caching `{key, kid, public}`
+     in `:persistent_term` at startup would allow lock-free concurrent reads and
+     signing under high load.
+  2. **Key Rotation (Multi-key JWKS)**:
+     Currently only a single active keypair is maintained. To support zero-downtime
+     key rotation, extend the state to hold a current signing key plus a list of
+     previous public keys so `/oidc/jwks` can publish all valid verification keys.
   """
   use GenServer
 
@@ -13,6 +24,10 @@ defmodule Authx.Oauth.Oidc.Keys do
     key =
       case Application.get_env(:authx, :oidc_private_key_file) do
         nil ->
+          if Application.get_env(:authx, :runtime_env) == :prod do
+            raise "AUTHX_OIDC_PRIVATE_KEY_FILE must be configured in production"
+          end
+
           JOSE.JWK.generate_key({:rsa, 2048})
 
         path ->

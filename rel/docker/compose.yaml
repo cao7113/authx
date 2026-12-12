@@ -48,7 +48,7 @@ services:
     env_file:
       - rel/docker/env.docker
     environment:
-      AUTHX_ISSUER: "http://localhost:${HOST_PORT:?Set HOST_PORT in rel/docker/env.docker}"
+      AUTHX_ISSUER_URL: "http://localhost:${HOST_PORT:?Set HOST_PORT in rel/docker/env.docker}"
       AUTHX_OIDC_PRIVATE_KEY_FILE: /run/secrets/authx_oidc_private_key
       PHX_SERVER: "true"
       PORT: "4000"

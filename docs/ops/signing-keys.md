@@ -1,18 +1,18 @@
-# OIDC ID Token 签名密钥（`Authx.Oauth.Oidc.Keys`）
+# OIDC ID Token 签名密钥（`Authx.Oauth.OidcKeyManager`）
 
 本文说明 Authx 如何持有 OIDC 签名私钥、签发 ID Token，以及把公钥发布给
 客户端的完整链路。适用于排查签名失败、JWKS 缓存、重启后 token 失效等问题。
 
 相关代码：
 
-- [`lib/authx/oauth/oidc/keys.ex`](../../lib/authx/oauth/oidc/keys.ex)
+- [`lib/authx/oauth/oidc_key_manager.ex`](../../lib/authx/oauth/oidc_key_manager.ex)
 - [`lib/authx_web/controllers/oidc_controller.ex`](../../lib/authx_web/controllers/oidc_controller.ex)
 - [`lib/authx/secrets.ex`](../../lib/authx/secrets.ex)
 - [`config/runtime.exs`](../../config/runtime.exs)
 
 ## 定位
 
-`Authx.Oauth.Oidc.Keys` 是 **ID Token 的 RS256 签名密钥管理器**：
+`Authx.Oauth.OidcKeyManager` 是 **ID Token 的 RS256 签名密钥管理器**：
 
 - 在进程内持有 RSA 私钥；
 - 对外提供 `sign/1` 签发 ID Token；
@@ -42,11 +42,11 @@
 
 ## 启动与密钥来源
 
-`Authx.Oauth.Oidc.Keys` 是命名 GenServer，随应用启动：
+`Authx.Oauth.OidcKeyManager` 是命名 GenServer，随应用启动：
 
 ```elixir
 # lib/authx/application.ex
-Authx.Oauth.Oidc.Keys
+Authx.Oauth.OidcKeyManager
 ```
 
 启动时 `init/1` 按配置决定私钥：
@@ -152,8 +152,70 @@ JOSE.JWT.sign(key, %{"alg" => "RS256", "kid" => kid}, claims)
 | `kid` | 每次重启变化 | 稳定 |
 | 重启后的旧 ID Token | 无法再验证 | 仍可验证 |
 | 客户端 JWKS 缓存 | 重启后可能过期 | 保持有效 |
+| 多副本 / 扩缩容 | 各实例密钥不同，相互不认 | 全实例一致 |
 
 因此 prod 必须提供固定私钥文件；dev/test 的临时 key 只用于本地调试。
+
+## 为什么不在生产环境每次自动生成
+
+一个常见的简化想法是：干脆不配置私钥，每次启动都用
+`JOSE.JWK.generate_key({:rsa, 2048})` 生成一把新密钥。结论是——
+**dev/test 可以，prod 不可以**。
+
+### 密码学层面是安全的
+
+`JOSE.JWK.generate_key/1` 走 Erlang `:crypto` 的 CSPRNG 生成 RSA-2048，
+强度和固定的 PEM 私钥没有区别。密钥只存在于进程内存中，没有落盘，反而缩小
+了长期泄露面。所以问题不在“密钥不够安全”，而在别处。
+
+### 问题在于 OIDC 信任锚必须是稳定的
+
+OIDC 的验签前提是：客户端从 `/oidc/jwks` 拿到公钥，用 ID Token header 里的
+`kid` 选中对应 key 验证签名。这要求签名方和公钥发布方是**同一把、且跨重启
+稳定**的密钥。每次自动生成会打破这个前提：
+
+1. **重启让已签发 ID Token 失效。** 当前 ID Token `exp` 只有 300 秒，单实例
+   下影响窗口有限，这是唯一“尚可接受”的场景。
+2. **多副本/自动扩缩容直接不可用（最严重）。** 每个实例生成不同的 key，
+   A 实例签出的 Token 在 B 实例的 `/oidc/jwks` 下无法验证。失败与否取决于
+   负载均衡把请求分到哪台机器，属于最难排查的间歇性故障。Fly.io 的
+   `auto_start_machines` / `min_machines_running = 0` 与 Docker 多副本都会
+   触发这种情况。
+3. **客户端 JWKS 缓存。** SDK 按 `kid` 缓存公钥；遇到未知 `kid`，部分实现
+   会立即重拉 JWKS，部分则要等缓存 TTL 过期，后者会持续验签失败数分钟。
+4. **跨部署无法离线验签。** 依赖 `id_token_hint`、离线校验 ID Token、或
+   `at_hash` 校验的场景都会失效。
+5. **无法排查、无法轮换。** 内存中的临时 key 事后不可复现，也不存在
+   `kid` 历史；而将来做多 key JWKS 轮换时，稳定的 `kid` 正是前提。
+6. **“省配置”是假象。** 为了避免第 2 条，你必须隐式假设“单实例、不重启”，
+   等于把一个运维约束藏进代码，比一个显式环境变量更危险。
+
+为防止配置路径写错后静默降级为临时密钥，`OidcKeyManager.init/1` 在
+`runtime_env == :prod` 且未配置私钥路径时会直接 raise，不会自动生成。
+
+### 折中：首次启动生成并持久化（TOFU）
+
+如果目标只是减少手工配置，可以“首次启动生成、之后复用”：
+
+- 文件存在则读取，不存在则生成并**以 `O_EXCL` 原子写入**（避免并发启动竞争），
+  权限 `0600`；
+- 必须落在持久卷或 secret 上：Fly 的 `/tmp` 是每台机器私有的，机器重启后
+  不复存在（见 `rel/flyio/fly.toml`）；
+- 仍需保证单实例，或所有实例共享同一持久存储。
+
+本质上这依然是在维护一把稳定密钥，只是把“配置密钥”换成了“保证存储可靠”，
+并没有真正消除约束。
+
+### 当前部署方式
+
+- **Fly.io**：私钥 PEM 以 secret 形式注入 `AUTHX_OIDC_PRIVATE_KEY_PEM`，
+  启动脚本 `rel/overlays/bin/server` 每次启动把它写成**同一份** PEM 到
+  `AUTHX_OIDC_PRIVATE_KEY_FILE`（默认 `/tmp/...`）。文件只是载体，密钥本身
+  固定，不依赖持久卷。
+- **Docker Compose**：私钥文件只读挂载到 `/run/secrets/authx_oidc_private_key`。
+
+两者都满足“跨实例、跨重启 `kid` 稳定”。如果将来追求零运维，正确方向是
+KMS/HSM 托管签名密钥（`kid` 稳定、私钥不进入进程），而不是放宽密钥来源。
 
 ## 当前限制
 
@@ -168,6 +230,8 @@ JOSE.JWT.sign(key, %{"alg" => "RS256", "kid" => kid}, claims)
 
 - **客户端签名验证失败**：先确认 ID Token header 的 `kid` 是否出现在
   `/oidc/jwks` 返回的列表中；dev 重启后 `kid` 会变化。
+- **间歇性验签失败、换一台机器又正常**：几乎可以确定是多实例各自持有不同
+  密钥（例如误用了每次启动自动生成）。对比各实例 `/oidc/jwks` 的 `kid` 是否一致。
 - **prod 启动失败**：检查 `AUTHX_OIDC_PRIVATE_KEY_FILE` 是否存在、是否为
   RSA 私钥 PEM。
 - **JWKS 缓存**：客户端通常缓存 JWKS；dev 频繁重启时需要清缓存或重新拉取。

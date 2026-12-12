@@ -107,7 +107,7 @@ ID Token 是 JWT，claims 包括：
 | `nonce` | 授权请求中的 nonce，用于防重放 |
 
 签名算法为 **RS256**，带 `kid`；公钥通过 `GET /oidc/jwks` 发布。密钥由
-`Authx.Oauth.Oidc.Keys`（GenServer）管理。
+`Authx.Oauth.OidcKeyManager`（GenServer）管理。
 
 ### 3.4 UserInfo 的门禁
 

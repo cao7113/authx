@@ -50,10 +50,10 @@ defmodule AuthxWeb.Router do
   end
 
   pipeline :oidc_userinfo do
-    plug AshAuthentication.Phoenix.Oauth2Server.BearerPlug, oauth2_server: Authx.Oauth.Oidc.Server
+    plug AshAuthentication.Phoenix.Oauth2Server.BearerPlug, oauth2_server: Authx.Oauth.Server
 
     plug AshAuthentication.Phoenix.Oauth2Server.RequireScopePlug,
-      oauth2_server: Authx.Oauth.Oidc.Server,
+      oauth2_server: Authx.Oauth.Server,
       scope: "openid"
   end
 

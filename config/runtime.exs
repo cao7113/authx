@@ -1,14 +1,22 @@
 import Config
 
+# config/runtime.exs is executed for all environments, including
+# during releases. It is executed after compilation and before the
+# system starts, so it is typically used to load production configuration
+# and secrets from environment variables or elsewhere. Do not define
+# any compile-time configuration in here, as it won't be applied.
+# The block below contains prod specific runtime configuration.
+
 config :authx, :runtime_env, config_env()
 
 config :authx,
-  github_client_id: System.get_env("GITHUB_CLIENT_ID"),
-  github_client_secret: System.get_env("GITHUB_CLIENT_SECRET"),
-  github_redirect_uri: System.get_env("GITHUB_REDIRECT_URI")
+       :strategies,
+       github: [
+         client_id: System.get_env("STRATEGY_GITHUB_CLIENT_ID"),
+         client_secret: System.get_env("STRATEGY_GITHUB_CLIENT_SECRET"),
+         redirect_uri: System.get_env("STRATEGY_GITHUB_REDIRECT_URI")
+       ]
 
-# Deterministically derived API key for local development and self-hosted
-# deployments. See `Authx.ApiKeys.Fixed`; unset values fall back to defaults.
 config :authx,
        :fixed_api_key,
        Enum.reject(
@@ -20,12 +28,20 @@ config :authx,
          fn {_key, value} -> is_nil(value) end
        )
 
-# config/runtime.exs is executed for all environments, including
-# during releases. It is executed after compilation and before the
-# system starts, so it is typically used to load production configuration
-# and secrets from environment variables or elsewhere. Do not define
-# any compile-time configuration in here, as it won't be applied.
-# The block below contains prod specific runtime configuration.
+if config_env() == :prod do
+  config :authx, :master_email, System.get_env("MASTER_EMAIL", "admin@authx.s")
+
+  config :authx,
+    token_signing_secret:
+      System.get_env("TOKEN_SIGNING_SECRET") ||
+        raise("environment variable TOKEN_SIGNING_SECRET is missing")
+
+  # Consumed directly by `Authx.Oauth.OidcKeyManager`
+  config :authx,
+    oidc_private_key_file:
+      System.get_env("AUTHX_OIDC_PRIVATE_KEY_FILE") ||
+        raise("environment variable AUTHX_OIDC_PRIVATE_KEY_FILE is missing")
+end
 
 # ## Using releases
 #
@@ -65,31 +81,6 @@ config :authx, :phx_host, host
 # Authx-specific OIDC configuration. The OAuth2/OIDC routes are always mounted,
 # so a production deployment must provide these values.
 if config_env() == :prod do
-  config :authx, :master_email, System.get_env("MASTER_EMAIL", "admin@authx.s")
-
-  ## OIDC and OAuth2 configuration
-  issuer =
-    System.get_env("AUTHX_ISSUER") ||
-      raise "environment variable AUTHX_ISSUER is missing"
-
-  oauth_signing_secret =
-    System.get_env("AUTHX_OAUTH_SIGNING_SECRET") ||
-      raise "environment variable AUTHX_OAUTH_SIGNING_SECRET is missing"
-
-  if byte_size(oauth_signing_secret) < 32 do
-    raise "AUTHX_OAUTH_SIGNING_SECRET must contain at least 32 bytes"
-  end
-
-  config :authx,
-    oauth2_issuer_url: issuer,
-    oauth2_resource_url: issuer,
-    oauth2_signing_secret: oauth_signing_secret,
-    oidc_resource_url: issuer <> "/oidc/userinfo",
-    oidc_private_key_file:
-      System.get_env("AUTHX_OIDC_PRIVATE_KEY_FILE") ||
-        raise("environment variable AUTHX_OIDC_PRIVATE_KEY_FILE is missing")
-
-  ## Classic Phoenix app config
   database_url =
     System.get_env("DATABASE_URL") ||
       raise """
@@ -137,15 +128,9 @@ if config_env() == :prod do
       :crypto.mac(
         :hmac,
         :sha256,
-        System.get_env("SECRET_KEY_BASE") ||
-          raise("environment variable SECRET_KEY_BASE is missing"),
+        secret_key_base,
         "ash keyset signing"
       )
-
-  config :authx,
-    token_signing_secret:
-      System.get_env("TOKEN_SIGNING_SECRET") ||
-        raise("Missing environment variable `TOKEN_SIGNING_SECRET`!")
 
   # ## SSL Support
   #

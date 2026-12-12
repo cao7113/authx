@@ -32,14 +32,13 @@ defmodule Authx.Accounts.ApiKeys.Fixed do
   alias Authx.Accounts.User
   alias Authx.Audit
 
+  @default_seed "authx-developer-default-fixed-api-key"
   @defaults [
     id: "00000000-0000-0000-0000-000000000001",
-    seed: "authx-developer-fixed-api-key",
     name: "developer.fixed.api.key",
-    expires_at: ~U[2150-01-01 00:00:00Z]
+    expires_at: ~U[2150-01-01 00:00:00Z],
+    seed: @default_seed
   ]
-
-  @default_seed "authx-development-api-key"
 
   @type key :: %{
           id: String.t(),
@@ -57,6 +56,8 @@ defmodule Authx.Accounts.ApiKeys.Fixed do
     |> then(&Keyword.merge(@defaults, &1))
     |> Keyword.merge(overrides)
   end
+
+  def config, do: options()
 
   @doc """
   Builds the key material without touching the database.

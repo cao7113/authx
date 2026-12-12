@@ -91,7 +91,7 @@ defmodule Authx.Fixtures do
   """
   def grant_consent(user, client, scope \\ "openid email") do
     AshAuthentication.Oauth2Server.Authorize.grant_consent!(
-      Authx.Oauth.Oidc.Server,
+      Authx.Oauth.Server,
       user,
       client,
       scope

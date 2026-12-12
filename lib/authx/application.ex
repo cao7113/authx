@@ -22,7 +22,7 @@ defmodule Authx.Application do
         # Start to serve requests, typically the last entry
         {DNSCluster, query: Application.get_env(:authx, :dns_cluster_query) || :ignore},
         {Phoenix.PubSub, name: Authx.PubSub},
-        Authx.Oauth.Oidc.Keys,
+        Authx.Oauth.OidcKeyManager,
         AuthxWeb.Endpoint,
         {AshAuthentication.Supervisor, [otp_app: :authx]}
       ]

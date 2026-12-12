@@ -8,7 +8,7 @@ kill_signal = "SIGTERM"
 release_command = "/app/bin/migrate"
 
 [env]
-AUTHX_ISSUER = "https://authx.fly.dev"
+AUTHX_ISSUER_URL = "https://authx.fly.dev"
 AUTHX_OIDC_PRIVATE_KEY_FILE = "/tmp/authx_oidc_private_key.pem"
 ECTO_IPV6 = "true"
 PHX_HOST = "authx.fly.dev"

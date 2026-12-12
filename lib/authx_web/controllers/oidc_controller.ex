@@ -7,7 +7,8 @@ defmodule AuthxWeb.OidcController do
   alias AshAuthentication.Phoenix.Oauth2Server.{ConsentView, Errors}
   alias Authx.Accounts.User
   alias Authx.Oauth.Resources.AuthorizationCode
-  alias Authx.Oauth.Oidc.{Keys, Server}
+  alias Authx.Oauth.OidcKeyManager, as: Keys
+  alias Authx.Oauth.Server
 
   @auth_context %{private: %{ash_authentication?: true}}
   @salt "authx oidc consent v1"

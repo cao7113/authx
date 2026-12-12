@@ -8,7 +8,7 @@ production release 镜像（CI 也会构建）；Compose 和 `env.docker` 仅用
 配置，无需复制到根目录。它仅供参考和本机容器测试，不可用于生产或公网环境。
 仓库不包含 OIDC 私钥；配置中的私钥路径指向本机 `_local/` 下的文件。
 测试使用独立 Compose project `authx-docker-test` 和 `env.docker` 中配置的高位主机
-端口，不会复用默认 `authx` 项目的数据库卷或占用其 `4000` 端口。`AUTHX_ISSUER`
+端口，不会复用默认 `authx` 项目的数据库卷或占用其 `4000` 端口。`AUTHX_ISSUER_URL`
 由 Compose 根据 `HOST_PORT` 自动生成；端口冲突时只需改 `HOST_PORT`。
 
 ## 首次运行

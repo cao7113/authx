@@ -52,7 +52,7 @@ AUTHX_CLIENT_ID=00000000-0000-7000-8000-000000000001 mix phx.server
 <http://localhost:4000>；客户端数据库名为 `authx_demo_dev`。运行 `mix setup`
 或 `mix test` 时，Mix 会使用 `demo/` 自己的 `deps/` 和 `_build/`。
 
-可通过 `AUTHX_CLIENT_ID`、`AUTHX_ISSUER`、`AUTHX_REDIRECT_URI` 覆盖客户端
+可通过 `AUTHX_CLIENT_ID`、`AUTHX_ISSUER_URL`、`AUTHX_REDIRECT_URI` 覆盖客户端
 配置；回调必须和 Authx 中注册的地址一致。Authx 侧默认回调为
 `http://localhost:4001/auth/user/authx/callback`，可用
 `AUTHX_DEMO_CALLBACK` 覆盖。
@@ -145,11 +145,11 @@ config :authx_demo, AuthxDemoWeb.Endpoint,
 config :authx_demo,
   oidc_client_id:
     System.get_env("AUTHX_CLIENT_ID", "00000000-0000-7000-8000-000000000001"),
-  oidc_issuer: System.get_env("AUTHX_ISSUER", "http://localhost:4000"),
+  oidc_issuer: System.get_env("AUTHX_ISSUER_URL", "http://localhost:4000"),
   oidc_redirect_uri: System.get_env("AUTHX_REDIRECT_URI", "http://localhost:4001/auth")
 ```
 
-生产环境应显式设置 `AUTHX_CLIENT_ID`、`AUTHX_ISSUER` 和
+生产环境应显式设置 `AUTHX_CLIENT_ID`、`AUTHX_ISSUER_URL` 和
 `AUTHX_REDIRECT_URI`，不依赖 localhost 默认值。
 
 `lib/authx_demo/secrets.ex` 把 OIDC 策略需要的密钥映射到上面的配置：
@@ -630,7 +630,7 @@ cd demo && mix precommit
 - demo 的 `(uid, strategy)` 身份记录只对应一个 issuer；若未来接入第二个 issuer，
   需改为按 issuer 区分或使用独立用户身份资源。
 - 本地默认 issuer 是 `http://localhost:4000`，生产必须使用 HTTPS 并显式配置
-  `AUTHX_CLIENT_ID`、`AUTHX_ISSUER`、`AUTHX_REDIRECT_URI`。
+  `AUTHX_CLIENT_ID`、`AUTHX_ISSUER_URL`、`AUTHX_REDIRECT_URI`。
 - Authx 端仍受预注册客户端限制，生产启用门禁见
   [运维文档 / 生产就绪清单](../ops/production-readiness.md)。
 - `/admin` 当前**没有访问控制**，且资源 policy 整体放开，这是演示环境的刻意

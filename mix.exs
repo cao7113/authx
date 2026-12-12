@@ -52,7 +52,7 @@ defmodule Authx.MixProject do
       {:ash_oban, "~> 0.10"},
       {:ash_admin, "~> 1.0"},
       {:ash_authentication_phoenix, "~> 3.0.0-rc.12"},
-      {:ash_authentication, "~> 5.0.0-rc.19"},
+      {:ash_authentication, "~> 5.0.0-rc.21"},
       {:ash_json_api, "~> 1.0"},
       {:open_api_spex, "~> 3.16"},
       {:ash_postgres, "~> 2.0"},

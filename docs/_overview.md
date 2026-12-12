@@ -4,9 +4,11 @@
 
 ## todo
 
-- oauth clients add desc, constraint name unique per developer!
-- cient-helper-tool demo, register
-- api-key unique name per user if valid
+- /sign-in page 融合 自身方法 和 三方登录入（github 等）
+- apps store from clients
+- dynamic clients dig
+- mcp try
+- WAG 最新协议支持
 
 - auth audit logs https://ash-authentication.hexdocs.pm/audit-log.html
 - 所有登录入口方法统计，session 或 key 有效期

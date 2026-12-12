@@ -43,22 +43,7 @@ Developer 是在现有 Authx 用户上授予的独立角色，与 admin 可并�
 Authx.Ops.bootstrap_developer("developer@example.com", "admin@example.com")
 ```
 
-该调用要求目标用户已存在，且第二个参数必须能解析为管理员。当前没有开发者
-客户端管理控制台；`/settings/apps` 是最终用户查看和撤销自己 OIDC consent 的
-页面，不是开发者客户端管理入口。客户端由 remote shell 中的 `Authx.Ops`
-操作：
-
-```elixir
-Authx.Ops.ensure_client(
-  "developer@example.com",
-  "Example App",
-  ["https://app.example.com/auth/user/authx/callback"]
-)
-```
-
-`ensure_client/3` 会注册客户端，或核对同名客户端配置是否一致；不匹配时返回
-`{:error, {:client_mismatch, details}}`，不会静默覆盖。默认只注册公开客户端
-(`token_endpoint_auth_method: "none"`) 和 `authorization_code` grant。
+该调用要求目标用户已存在，且第二个参数必须能解析为管理员。
 
 领域层也提供有 actor/归属策略保护的客户端读取、创建和修改入口。示例：
 

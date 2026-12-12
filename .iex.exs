@@ -6,10 +6,10 @@ alias Authx.Accounts.ApiKeys
 alias Authx.Accounts.ApiKeys.Fixed, as: FixedApiKey
 alias Authx.Admins
 alias Authx.Admins.Admin
+alias Authx.Accounts.Aa
 alias Authx.Developers, as: Devs
 
 alias Authx.Oauth
-alias Authx.Oidc
 
 alias Authx.Ops
 alias Authx.Mailer

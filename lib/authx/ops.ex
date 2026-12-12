@@ -18,7 +18,6 @@ defmodule Authx.Ops do
   alias Authx.Admins
   alias Authx.Accounts.ApiKeys.Fixed, as: FixedApiKey
   alias Authx.Developers
-  alias Authx.Oauth.Clients
 
   def setup(user_ref) do
     admin_user = bootstrap_admin_user(user_ref)
@@ -69,22 +68,6 @@ defmodule Authx.Ops do
   def ensure_fixed_api_key(user_ref) do
     with {:ok, user} <- Accounts.fetch_user_by_ref(user_ref) do
       FixedApiKey.ensure!(user)
-    end
-  end
-
-  @doc """
-  Ensures a client named `client_name` exists for the developer identified by
-  `user_email`.
-
-  `opts` accepts `:scope` to override the default scope. Ownership always comes
-  from the resolved developer, never from the caller.
-
-  redirect_uri like `https://demo.site/auth/user/authx/callback` full path
-  """
-  def ensure_client(user_ref, client_name, redirect_uris, opts \\ [])
-      when is_binary(client_name) do
-    with {:ok, developer_user} <- Accounts.fetch_user_by_ref(user_ref) do
-      Clients.ensure(developer_user, client_name, redirect_uris, opts)
     end
   end
 

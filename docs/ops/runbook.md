@@ -85,13 +85,13 @@ MIX_ENV=prod mix release
 | `DATABASE_URL` | 独立的生产 PostgreSQL 连接 |
 | `SECRET_KEY_BASE` | Phoenix cookie/session 签名密钥 |
 | `TOKEN_SIGNING_SECRET` | 用户认证 token 签名密钥 |
-| `AUTHX_ISSUER` | 与 discovery 完全一致的 HTTPS issuer |
+| `AUTHX_ISSUER_URL` | 与 discovery 完全一致的 HTTPS issuer |
 | `AUTHX_OAUTH_SIGNING_SECRET` | OAuth token/consent 签名密钥，至少 32 字节 |
 | `AUTHX_OIDC_PRIVATE_KEY_FILE` | 持久化且权限受限的 RSA 私钥文件路径 |
 | `PHX_HOST` | 浏览器访问的主机名，需与 TLS 和 issuer 对齐 |
 | `PORT` | 应用监听端口，默认 `4000` |
 
-`AUTHX_ISSUER` 和 `AUTHX_OIDC_PRIVATE_KEY_FILE` 在 production 必填。
+`AUTHX_ISSUER_URL` 和 `AUTHX_OIDC_PRIVATE_KEY_FILE` 在 production 必填。
 `https://authx.s` 只是计划中的本地候选 issuer，不是默认值。不同密钥必须分别
 生成和持久保存；当前密钥轮换限制见[签名密钥手册](signing-keys.md)。
 
@@ -138,6 +138,6 @@ task flyio:log
 task flyio:deploy
 ```
 
-自定义域名时同步更新 `AUTHX_ISSUER`、`PHX_HOST`、DNS/TLS 和客户端配置。当前
+自定义域名时同步更新 `AUTHX_ISSUER_URL`、`PHX_HOST`、DNS/TLS 和客户端配置。当前
 默认邮件 adapter 是 Local，正式外网生产还需真实邮件服务、网络边界、监控、
 备份恢复、预发演练和审批；完成条件见[生产就绪清单](production-readiness.md)。
